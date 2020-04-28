@@ -24,6 +24,7 @@ public class BuyerAgent extends POAAgent {
 			if(config != null) {
 				
 			} else {
+				//Comentario
 				doDelete();
 			}
 		} else {
