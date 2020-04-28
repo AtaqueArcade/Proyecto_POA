@@ -18,7 +18,7 @@ import jade.core.ProfileImpl;
 import jade.wrapper.*;
 
 public class ScenarioLauncher {
-	
+
 	public static void main(String[] args) throws SecurityException, IOException {
 		if(args.length == 1) {
 			String config_file = args[0];
