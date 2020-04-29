@@ -3,14 +3,32 @@ package es.um.poa.agents.fishmarket;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
 
 import org.yaml.snakeyaml.Yaml;
-
+import jade.domain.FIPAException;
 import es.um.poa.agents.POAAgent;
+import es.um.poa.tokens.Tokens;
+import jade.core.AID;
+import jade.core.Agent;
+import jade.domain.DFService;
+import jade.domain.FIPAAgentManagement.DFAgentDescription;
+import jade.domain.FIPAAgentManagement.FailureException;
+import jade.domain.FIPAAgentManagement.NotUnderstoodException;
+import jade.domain.FIPAAgentManagement.RefuseException;
+import jade.domain.FIPAAgentManagement.ServiceDescription;
+import jade.lang.acl.ACLMessage;
+import jade.lang.acl.MessageTemplate;
+import jade.proto.SubscriptionResponder;
+import jade.proto.SubscriptionResponder.SubscriptionManager;;
 
-public class FishMarketAgent extends POAAgent{
-	
+public class FishMarketAgent extends POAAgent {
+
 	private static final long serialVersionUID = 1L;
+	private LinkedList<AID> sellers;
+	private LinkedList<AID> buyers;
 
 	public void setup() {
 		super.setup();
@@ -18,16 +36,30 @@ public class FishMarketAgent extends POAAgent{
 		if (args != null && args.length == 1) {
 			String configFile = (String) args[0];
 			FishMarketAgentConfig config = initAgentFromConfigFile(configFile);
-			
-			if(config != null) {
-				
+
+			if (config != null) {
+				this.sellers = new LinkedList<AID>();
+				this.buyers = new LinkedList<AID>();
+				DFAgentDescription dfd = new DFAgentDescription();
+				dfd.setName(getAID());
+				ServiceDescription sd = new ServiceDescription();
+				sd.setName("Lonja");
+				sd.setType("Lonja");
+				dfd.addServices(sd);
+				try {
+					DFService.register(this, dfd);
+				} catch (FIPAException fe) {
+					fe.printStackTrace();
+				}
+				MessageTemplate template = MessageTemplate.MatchConversationId(Tokens.SUBSCRIPCION);
+				addBehaviour(new Protocolo_registro_vendedor_respuesta(this, template));
 			}
 		} else {
 			this.getLogger().info("ERROR", "Requiere fichero de cofiguración.");
 			doDelete();
 		}
 	}
-	
+
 	private FishMarketAgentConfig initAgentFromConfigFile(String fileName) {
 		FishMarketAgentConfig config = null;
 		try {
@@ -40,5 +72,58 @@ public class FishMarketAgent extends POAAgent{
 			e.printStackTrace();
 		}
 		return config;
+	}
+
+	private class Protocolo_registro_vendedor_respuesta extends SubscriptionResponder implements SubscriptionManager {
+		/**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		List<Subscription> subcripciones = new ArrayList<Subscription>();
+
+		public Protocolo_registro_vendedor_respuesta(Agent a, MessageTemplate mt) {
+			super(a, mt);
+		}
+
+		@Override
+		protected ACLMessage handleSubscription(ACLMessage subscription) {
+			AID sender = subscription.getSender();
+			ACLMessage response = subscription.createReply();
+			response.setPerformative(ACLMessage.REFUSE);
+			subscription.getContent();
+			if (!sellers.contains(sender)) {
+				buyers.add(sender);
+				response.setPerformative(ACLMessage.AGREE);
+				getLogger().info("Protocolo_registro_vendedor_respuesta",
+						sender.getLocalName() + " registrado en la lonja!");
+				// Incorporar al vendedor
+			}
+			return response;
+		}
+
+		@Override
+		public boolean deregister(Subscription subscription) throws FailureException {
+			synchronized (subcripciones) {
+				getLogger().info("Protocolo_registro_vendedor_respuesta",
+						subscription.getMessage().getSender().getLocalName()
+								+ " ha anulado su subscripcion en la lonja");
+				subcripciones.remove(subscription);
+				if (subcripciones.isEmpty()) {
+					getLogger().info("Protocolo_registro_vendedor_respuesta", "Ningun agente subscrito, eliminando.");
+					getAgent().doDelete();
+				}
+			}
+			return true;
+		}
+
+		@Override
+		public boolean register(Subscription subscription) throws RefuseException, NotUnderstoodException {
+			synchronized (subcripciones) {
+				getLogger().info("Protocolo_registro_vendedor_respuesta",
+						subscription.getMessage().getSender().getLocalName() + " se ha subscrito en la lonja");
+				subcripciones.add(subscription);
+			}
+			return true;
+		}
 	}
 }
