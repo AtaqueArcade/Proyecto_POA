@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Vector;
 import jade.core.AID;
 import jade.core.Agent;
-import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.SimpleBehaviour;
+import jade.core.behaviours.TickerBehaviour;
 import jade.domain.DFService;
 import jade.domain.FIPAException;
 import jade.domain.FIPANames;
@@ -19,13 +19,13 @@ import jade.lang.acl.ACLMessage;
 import jade.proto.SubscriptionInitiator;
 import org.yaml.snakeyaml.Yaml;
 import es.um.poa.agents.POAAgent;
+import es.um.poa.messages.MensajeLotes;
 import es.um.poa.messages.MensajeSubscripcion;
 import es.um.poa.tokens.Tokens;
 
 public class SellerAgent extends POAAgent {
 	private AID lonja;
 	private static final long serialVersionUID = 1L;
-	@SuppressWarnings("unused")
 	private List<Lot> lotes;
 
 	public void setup() {
@@ -46,7 +46,7 @@ public class SellerAgent extends POAAgent {
 				msg.addReceiver(lonja);
 				addBehaviour(new Protocolo_registro_vendedor(this, msg));
 				// Añade mercancía periodicamente
-				addBehaviour(new Protocolo_Deposito());
+				addBehaviour(new Protocolo_deposito(this, 6000));
 			} else {
 				doDelete();
 			}
@@ -131,24 +131,37 @@ public class SellerAgent extends POAAgent {
 
 		@Override
 		protected void handleRefuse(ACLMessage refuse) {
-			getLogger().info("Registrar_vendedor",
-					myAgent.getLocalName() + " no se ha podido registrar correctamente");
+			getLogger().info("Registrar_vendedor", myAgent.getLocalName() + " no se ha podido registrar correctamente");
 		}
 
 	}
 
-	private class Protocolo_Deposito extends CyclicBehaviour {
+	private class Protocolo_deposito extends TickerBehaviour {
 
-		/**
-		 * 
-		 */
+		public Protocolo_deposito(Agent a, long period) {
+			super(a, period);
+		}
+
 		private static final long serialVersionUID = 1L;
-		@Override
-		public void action() {
-			for (Lot l : lotes){
-				
+
+		public void onTick() {
+			ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+			request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
+			request.setPerformative(ACLMessage.REQUEST);
+			request.addReceiver(lonja);
+			request.setConversationId(Tokens.LOTES);
+			MensajeLotes ml = new MensajeLotes();
+			ml.setLotes(lotes);
+			try {
+				request.setContentObject(ml);
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
 			}
-			//Recargar lotes?
+			myAgent.send(request);
+			getLogger().info("Protocolo_deposito", "Lotes enviados");
+			// Analizar respuesta, eliminar lotes locales
+			// Recargar lotes?
 		}
 	}
 }

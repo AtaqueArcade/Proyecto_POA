@@ -1,7 +1,11 @@
 package es.um.poa.agents.seller;
 
-public class Lot {
-    private float kg;
+public class Lot implements java.io.Serializable{
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private float kg;
     private String type;
         
 	@Override
