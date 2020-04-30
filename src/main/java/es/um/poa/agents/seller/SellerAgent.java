@@ -11,6 +11,7 @@ import jade.core.Agent;
 import jade.core.behaviours.SimpleBehaviour;
 import jade.domain.DFService;
 import jade.domain.FIPAException;
+import jade.domain.FIPANames;
 import jade.domain.FIPAAgentManagement.DFAgentDescription;
 import jade.domain.FIPAAgentManagement.ServiceDescription;
 import jade.lang.acl.ACLMessage;
@@ -22,6 +23,7 @@ import es.um.poa.tokens.Tokens;
 public class SellerAgent extends POAAgent {
 	private AID lonja;
 	private static final long serialVersionUID = 1L;
+	@SuppressWarnings("unused")
 	private List<Lot> lotes;
 
 	public void setup() {
@@ -77,7 +79,7 @@ public class SellerAgent extends POAAgent {
 				DFAgentDescription[] result = DFService.search(myAgent, template);
 				if (result.length == 1) {
 					lonja = result[0].getName();
-					getLogger().info("*SellerAgent*", "Lonja " +lonja.getName()+" encontrada!");
+					getLogger().info("Protocolo_encuentra_lonja", "Lonja " +lonja.getName()+" encontrada!");
 					fin = true;
 				}
 			} catch (FIPAException fe) {
@@ -101,14 +103,16 @@ public class SellerAgent extends POAAgent {
 		@Override
 		protected Vector<ACLMessage> prepareSubscriptions(ACLMessage subscription) {
 			Vector<ACLMessage> v = new Vector<ACLMessage>();
+            subscription.addReceiver(lonja);
+			subscription.setProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
 			subscription.setConversationId(Tokens.SUBSCRIPCION);
+			//subscription.setContent();
 			getLogger().info("Protocolo_registro_vendedor",
 					myAgent.getLocalName() + " ha solicitado registrarse en la lonja "+lonja.getName());
 			v.add(subscription);
 			return v;
 		}
 
-		// SuscriptionMessageResponse//
 		@Override
 		protected void handleAgree(ACLMessage agree) {
 			getLogger().info("Registrar_vendedor", myAgent.getLocalName() + " registrado!");

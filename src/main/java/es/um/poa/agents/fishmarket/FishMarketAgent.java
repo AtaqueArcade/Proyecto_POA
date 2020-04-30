@@ -11,6 +11,7 @@ import org.yaml.snakeyaml.Yaml;
 import jade.domain.FIPAException;
 import es.um.poa.agents.POAAgent;
 import es.um.poa.tokens.Tokens;
+import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.domain.DFService;
@@ -87,6 +88,7 @@ public class FishMarketAgent extends POAAgent {
 
 		@Override
 		protected ACLMessage handleSubscription(ACLMessage subscription) {
+			// Subscription s = getSubscription(subscription);
 			AID sender = subscription.getSender();
 			ACLMessage response = subscription.createReply();
 			response.setPerformative(ACLMessage.REFUSE);
