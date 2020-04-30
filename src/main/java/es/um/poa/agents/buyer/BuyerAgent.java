@@ -7,11 +7,17 @@ import java.io.InputStream;
 import org.yaml.snakeyaml.Yaml;
 
 import es.um.poa.agents.POAAgent;
+import jade.core.AID;
+import jade.core.Agent;
+import jade.domain.FIPANames;
+import jade.lang.acl.ACLMessage;
+import jade.proto.AchieveREInitiator;
 
 public class BuyerAgent extends POAAgent {
 		
-
+	private AID lonjaAgent = new AID("Lonja", AID.ISLOCALNAME);
 	private static final long serialVersionUID = 1L;
+	private float saldo; // Lo usare despues
 
 	public void setup() {
 		super.setup();
@@ -22,12 +28,19 @@ public class BuyerAgent extends POAAgent {
 			BuyerAgentConfig config = initAgentFromConfigFile(configFile);
 			
 			if(config != null) {
-				
-			} else {
+				saldo = config.getBudget();
+				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+				request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
+				request.addReceiver(lonjaAgent);
+				request.setConversationId("Registrar_comprador");
+				addBehaviour(new Protocolo_registro_comprador(this, request));
+			}
+			else {
 				doDelete();
 			}
-		} else {
-			getLogger().info("ERROR", "Requiere fichero de cofiguración.");
+		}
+		else {
+			getLogger().info("ERROR", "Requiere fichero de cofiguracion.");
 			doDelete();
 		}
 	}
@@ -45,4 +58,27 @@ public class BuyerAgent extends POAAgent {
 		}
 		return config;
 	}
+	
+	private class Protocolo_registro_comprador extends AchieveREInitiator {
+		/**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		public Protocolo_registro_comprador(Agent a, ACLMessage msg) {
+			super(a, msg);
+		}
+		
+		@Override
+		protected void handleAgree(ACLMessage agree) {
+			getLogger().info("Protocolo_registro_comprador", "AgenteComprador " + getAgent().getName() + " registrado");
+			
+		}
+		@Override
+		protected void handleRefuse(ACLMessage refuse) {
+			getLogger().info("Protocolo_registro_comprador", "AgenteComprador " + getAgent().getName() + " NO registrado");
+		}
+	}
 }
+
+

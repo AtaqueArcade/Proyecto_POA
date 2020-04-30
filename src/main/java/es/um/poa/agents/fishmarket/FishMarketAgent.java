@@ -23,6 +23,7 @@ import jade.domain.FIPAAgentManagement.ServiceDescription;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import jade.lang.acl.UnreadableException;
+import jade.proto.AchieveREResponder;
 import jade.proto.SubscriptionResponder;
 import jade.proto.SubscriptionResponder.SubscriptionManager;
 
@@ -56,6 +57,11 @@ public class FishMarketAgent extends POAAgent {
 				// Registrar tanto vendedores como compradores
 				MessageTemplate template = MessageTemplate.MatchConversationId(Tokens.SUBSCRIPCION);
 				addBehaviour(new Protocolo_registro_respuesta(this, template));
+				
+				// Registrar comprardores
+				MessageTemplate templateComprador = MessageTemplate.MatchConversationId("Registrar_comprador");
+				addBehaviour(new Protocolo_registro_respuestaComprador(this, templateComprador));
+				
 				// Admite lotes de los vendedores y los disone en venta
 				template = MessageTemplate.MatchConversationId(Tokens.LOTES);
 				addBehaviour(new Protocolo_deposito_respuesta(this, template));
@@ -153,4 +159,23 @@ public class FishMarketAgent extends POAAgent {
 			}
 		}
 	}
+	
+	
+	private class Protocolo_registro_respuestaComprador extends AchieveREResponder {
+		private static final long serialVersionUID = 1L;
+		
+		public Protocolo_registro_respuestaComprador(Agent a, MessageTemplate mt) {
+			super(a, mt);
+		}
+		
+		@Override
+		protected ACLMessage handleRequest(ACLMessage request) throws NotUnderstoodException, RefuseException {
+			buyers.add(request.getSender());
+			ACLMessage msg = request.createReply();
+			msg.setPerformative(ACLMessage.AGREE);
+			return msg;
+		}
+		
+	}
+	
 }
