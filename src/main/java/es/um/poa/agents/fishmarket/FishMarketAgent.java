@@ -10,8 +10,8 @@ import java.util.List;
 import org.yaml.snakeyaml.Yaml;
 import jade.domain.FIPAException;
 import es.um.poa.agents.POAAgent;
+import es.um.poa.messages.MensajeSubscripcion;
 import es.um.poa.tokens.Tokens;
-import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.domain.DFService;
@@ -22,6 +22,7 @@ import jade.domain.FIPAAgentManagement.RefuseException;
 import jade.domain.FIPAAgentManagement.ServiceDescription;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
+import jade.lang.acl.UnreadableException;
 import jade.proto.SubscriptionResponder;
 import jade.proto.SubscriptionResponder.SubscriptionManager;;
 
@@ -92,12 +93,18 @@ public class FishMarketAgent extends POAAgent {
 			AID sender = subscription.getSender();
 			ACLMessage response = subscription.createReply();
 			response.setPerformative(ACLMessage.REFUSE);
-			subscription.getContent();
-			if (!sellers.contains(sender)) {
+			MensajeSubscripcion ms = null;
+			try {
+				ms = (MensajeSubscripcion) subscription.getContentObject();
+			} catch (UnreadableException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+			if (!sellers.contains(sender) && ms.getRol().equals("seller")) {
 				buyers.add(sender);
 				response.setPerformative(ACLMessage.AGREE);
 				getLogger().info("Protocolo_registro_vendedor_respuesta",
-						sender.getLocalName() + " registrado en la lonja!");
+						sender.getLocalName() + " aceptado en la lonja");
 				// Incorporar al vendedor
 			}
 			return response;

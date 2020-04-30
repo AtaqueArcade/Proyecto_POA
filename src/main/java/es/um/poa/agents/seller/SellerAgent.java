@@ -2,6 +2,7 @@ package es.um.poa.agents.seller;
 
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Vector;
@@ -18,6 +19,7 @@ import jade.lang.acl.ACLMessage;
 import jade.proto.SubscriptionInitiator;
 import org.yaml.snakeyaml.Yaml;
 import es.um.poa.agents.POAAgent;
+import es.um.poa.messages.MensajeSubscripcion;
 import es.um.poa.tokens.Tokens;
 
 public class SellerAgent extends POAAgent {
@@ -43,6 +45,8 @@ public class SellerAgent extends POAAgent {
 				msg.setPerformative(ACLMessage.SUBSCRIBE);
 				msg.addReceiver(lonja);
 				addBehaviour(new Protocolo_registro_vendedor(this, msg));
+				// Cosas
+				// addBehaviour();
 			} else {
 				doDelete();
 			}
@@ -79,7 +83,7 @@ public class SellerAgent extends POAAgent {
 				DFAgentDescription[] result = DFService.search(myAgent, template);
 				if (result.length == 1) {
 					lonja = result[0].getName();
-					getLogger().info("Protocolo_encuentra_lonja", "Lonja " +lonja.getName()+" encontrada!");
+					getLogger().info("Protocolo_encuentra_lonja", "Lonja " + lonja.getName() + " encontrada!");
 					fin = true;
 				}
 			} catch (FIPAException fe) {
@@ -103,12 +107,19 @@ public class SellerAgent extends POAAgent {
 		@Override
 		protected Vector<ACLMessage> prepareSubscriptions(ACLMessage subscription) {
 			Vector<ACLMessage> v = new Vector<ACLMessage>();
-            subscription.addReceiver(lonja);
+			subscription.addReceiver(lonja);
 			subscription.setProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
 			subscription.setConversationId(Tokens.SUBSCRIPCION);
-			//subscription.setContent();
+			MensajeSubscripcion ms = new MensajeSubscripcion();
+			ms.setRol("seller");
+			try {
+				subscription.setContentObject(ms);
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
 			getLogger().info("Protocolo_registro_vendedor",
-					myAgent.getLocalName() + " ha solicitado registrarse en la lonja "+lonja.getName());
+					myAgent.getLocalName() + " ha solicitado registrarse en la lonja " + lonja.getName());
 			v.add(subscription);
 			return v;
 		}
