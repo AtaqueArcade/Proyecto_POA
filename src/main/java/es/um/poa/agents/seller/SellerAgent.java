@@ -6,9 +6,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Vector;
-
 import jade.core.AID;
 import jade.core.Agent;
+import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.SimpleBehaviour;
 import jade.domain.DFService;
 import jade.domain.FIPAException;
@@ -39,14 +39,14 @@ public class SellerAgent extends POAAgent {
 				this.lotes = config.getLots();
 				// Busca una lonja en el directorio
 				addBehaviour(new Protocolo_encuentra_lonja());
-				// Registro en la(s) lonja(s)
+				// Registro en la lonja
 				ACLMessage msg = new ACLMessage(ACLMessage.SUBSCRIBE);
 				msg.setConversationId("Registrar_vendedor");
 				msg.setPerformative(ACLMessage.SUBSCRIBE);
 				msg.addReceiver(lonja);
 				addBehaviour(new Protocolo_registro_vendedor(this, msg));
-				// Cosas
-				// addBehaviour();
+				// Añade mercancía periodicamente
+				addBehaviour(new Protocolo_Deposito());
 			} else {
 				doDelete();
 			}
@@ -132,8 +132,23 @@ public class SellerAgent extends POAAgent {
 		@Override
 		protected void handleRefuse(ACLMessage refuse) {
 			getLogger().info("Registrar_vendedor",
-					myAgent.getLocalName() + " no se ha podido registrar correctamente.t");
+					myAgent.getLocalName() + " no se ha podido registrar correctamente");
 		}
 
+	}
+
+	private class Protocolo_Deposito extends CyclicBehaviour {
+
+		/**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		@Override
+		public void action() {
+			for (Lot l : lotes){
+				
+			}
+			//Recargar lotes?
+		}
 	}
 }

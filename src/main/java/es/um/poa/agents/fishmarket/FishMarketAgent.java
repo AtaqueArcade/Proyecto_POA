@@ -53,6 +53,7 @@ public class FishMarketAgent extends POAAgent {
 				} catch (FIPAException fe) {
 					fe.printStackTrace();
 				}
+				//Registrar tanto vendedores como compradores
 				MessageTemplate template = MessageTemplate.MatchConversationId(Tokens.SUBSCRIPCION);
 				addBehaviour(new Protocolo_registro_vendedor_respuesta(this, template));
 			}
@@ -101,7 +102,7 @@ public class FishMarketAgent extends POAAgent {
 				e.printStackTrace();
 			}
 			if (!sellers.contains(sender) && ms.getRol().equals("seller")) {
-				buyers.add(sender);
+				sellers.add(sender);
 				response.setPerformative(ACLMessage.AGREE);
 				getLogger().info("Protocolo_registro_vendedor_respuesta",
 						sender.getLocalName() + " aceptado en la lonja");
