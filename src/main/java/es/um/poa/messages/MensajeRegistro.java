@@ -1,9 +1,6 @@
 package es.um.poa.messages;
 
-public class MensajeSubscripcion implements java.io.Serializable {
-	/**
-	 * 
-	 */
+public class MensajeRegistro implements java.io.Serializable {
 	private static final long serialVersionUID = 1L;
 	private String rol;
 

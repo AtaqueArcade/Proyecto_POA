@@ -8,6 +8,8 @@ import java.io.InputStream;
 import org.yaml.snakeyaml.Yaml;
 
 import es.um.poa.agents.POAAgent;
+import es.um.poa.messages.MensajeRegistro;
+import es.um.poa.tokens.Tokens;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.domain.FIPANames;
@@ -15,45 +17,43 @@ import jade.lang.acl.ACLMessage;
 import jade.proto.AchieveREInitiator;
 
 public class BuyerAgent extends POAAgent {
-		
+
 	private AID lonjaAgent = new AID("Lonja", AID.ISLOCALNAME);
 	private static final long serialVersionUID = 1L;
 	private float saldo; // Lo usare despues
-	private String type = "buyer";
 
 	public void setup() {
 		super.setup();
-		
 		Object[] args = getArguments();
 		if (args != null && args.length == 1) {
 			String configFile = (String) args[0];
 			BuyerAgentConfig config = initAgentFromConfigFile(configFile);
-			
-			if(config != null) {
+			if (config != null) {
 				saldo = config.getBudget();
-				
+
+				// Registro en la lonja
 				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
 				request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
 				request.addReceiver(lonjaAgent);
-				request.setConversationId("subscripcion");
+				request.setConversationId(Tokens.REGISTRO);
+				MensajeRegistro mr = new MensajeRegistro();
+				mr.setRol("buyer");
 				try {
-					request.setContentObject(type);
+					request.setContentObject(mr);
 				} catch (IOException e) {
 					e.printStackTrace();
 				}
 				addBehaviour(new Protocolo_registro_comprador(this, request));
-				
-			}
-			else {
+
+			} else {
 				doDelete();
 			}
-		}
-		else {
+		} else {
 			getLogger().info("ERROR", "Requiere fichero de cofiguracion.");
 			doDelete();
 		}
 	}
-	
+
 	private BuyerAgentConfig initAgentFromConfigFile(String fileName) {
 		BuyerAgentConfig config = null;
 		try {
@@ -67,24 +67,25 @@ public class BuyerAgent extends POAAgent {
 		}
 		return config;
 	}
-	
+
 	private class Protocolo_registro_comprador extends AchieveREInitiator {
 		private static final long serialVersionUID = 1L;
 
 		public Protocolo_registro_comprador(Agent a, ACLMessage msg) {
 			super(a, msg);
 		}
-		
+
 		@Override
 		protected void handleAgree(ACLMessage agree) {
-			getLogger().info("Protocolo_registro_comprador", "AgenteComprador " + getAgent().getName() + " registrado");
-			
+			getLogger().info("Protocolo_registro_comprador",
+					"Agente comprador " + getAgent().getName() + " registrado");
+
 		}
+
 		@Override
 		protected void handleRefuse(ACLMessage refuse) {
-			getLogger().info("Protocolo_registro_comprador", "AgenteComprador " + getAgent().getName() + " NO registrado");
+			getLogger().info("Protocolo_registro_comprador",
+					"Agente comprador " + getAgent().getName() + " no registrado");
 		}
 	}
 }
-
-

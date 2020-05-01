@@ -5,26 +5,20 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
-import java.util.Vector;
 import jade.core.AID;
 import jade.core.Agent;
-import jade.core.behaviours.SimpleBehaviour;
 import jade.core.behaviours.TickerBehaviour;
-import jade.domain.DFService;
-import jade.domain.FIPAException;
 import jade.domain.FIPANames;
-import jade.domain.FIPAAgentManagement.DFAgentDescription;
-import jade.domain.FIPAAgentManagement.ServiceDescription;
 import jade.lang.acl.ACLMessage;
-import jade.proto.SubscriptionInitiator;
+import jade.proto.AchieveREInitiator;
 import org.yaml.snakeyaml.Yaml;
 import es.um.poa.agents.POAAgent;
 import es.um.poa.messages.MensajeLotes;
-import es.um.poa.messages.MensajeSubscripcion;
+import es.um.poa.messages.MensajeRegistro;
 import es.um.poa.tokens.Tokens;
 
 public class SellerAgent extends POAAgent {
-	private AID lonja;
+	private AID lonjaAgent = new AID("Lonja", AID.ISLOCALNAME);
 	private static final long serialVersionUID = 1L;
 	private List<Lot> lotes;
 
@@ -37,16 +31,24 @@ public class SellerAgent extends POAAgent {
 			SellerAgentConfig config = initAgentFromConfigFile(configFile);
 			if (config != null) {
 				this.lotes = config.getLots();
-				// Busca una lonja en el directorio
-				addBehaviour(new Protocolo_encuentra_lonja());
+
 				// Registro en la lonja
-				ACLMessage msg = new ACLMessage(ACLMessage.SUBSCRIBE);
-				msg.setConversationId("Registrar_vendedor");
-				msg.setPerformative(ACLMessage.SUBSCRIBE);
-				msg.addReceiver(lonja);
-				addBehaviour(new Protocolo_registro_vendedor(this, msg));
+				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
+				request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
+				request.addReceiver(lonjaAgent);
+				request.setConversationId(Tokens.REGISTRO);
+				MensajeRegistro mr = new MensajeRegistro();
+				mr.setRol("seller");
+				try {
+					request.setContentObject(mr);
+				} catch (IOException e) {
+					e.printStackTrace();
+				}
+				addBehaviour(new Protocolo_registro_vendedor(this, request));
+
 				// Añade mercancía periodicamente
 				addBehaviour(new Protocolo_deposito(this, 6000));
+
 			} else {
 				doDelete();
 			}
@@ -70,34 +72,7 @@ public class SellerAgent extends POAAgent {
 		return config;
 	}
 
-	private class Protocolo_encuentra_lonja extends SimpleBehaviour {
-		private static final long serialVersionUID = 1L;
-		private boolean fin = false;
-
-		public void action() {
-			DFAgentDescription template = new DFAgentDescription();
-			ServiceDescription sd = new ServiceDescription();
-			sd.setType("Lonja");
-			template.addServices(sd);
-			try {
-				DFAgentDescription[] result = DFService.search(myAgent, template);
-				if (result.length == 1) {
-					lonja = result[0].getName();
-					getLogger().info("Protocolo_encuentra_lonja", "Lonja " + lonja.getName() + " encontrada!");
-					fin = true;
-				}
-			} catch (FIPAException fe) {
-				fe.printStackTrace();
-			}
-		}
-
-		@Override
-		public boolean done() {
-			return fin;
-		}
-	};
-
-	private class Protocolo_registro_vendedor extends SubscriptionInitiator {
+	private class Protocolo_registro_vendedor extends AchieveREInitiator {
 		private static final long serialVersionUID = 1L;
 
 		public Protocolo_registro_vendedor(Agent a, ACLMessage msg) {
@@ -105,35 +80,16 @@ public class SellerAgent extends POAAgent {
 		}
 
 		@Override
-		protected Vector<ACLMessage> prepareSubscriptions(ACLMessage subscription) {
-			Vector<ACLMessage> v = new Vector<ACLMessage>();
-			subscription.addReceiver(lonja);
-			subscription.setProtocol(FIPANames.InteractionProtocol.FIPA_SUBSCRIBE);
-			subscription.setConversationId(Tokens.SUBSCRIPCION);
-			MensajeSubscripcion ms = new MensajeSubscripcion();
-			ms.setRol("seller");
-			try {
-				subscription.setContentObject(ms);
-			} catch (IOException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-			getLogger().info("Protocolo_registro_vendedor",
-					myAgent.getLocalName() + " ha solicitado registrarse en la lonja " + lonja.getName());
-			v.add(subscription);
-			return v;
-		}
-
-		@Override
 		protected void handleAgree(ACLMessage agree) {
-			getLogger().info("Registrar_vendedor", myAgent.getLocalName() + " registrado!");
+			getLogger().info("Protocolo_registro_vendedor", "Agente vendedor" + getAgent().getName() + " registrado");
+
 		}
 
 		@Override
 		protected void handleRefuse(ACLMessage refuse) {
-			getLogger().info("Registrar_vendedor", myAgent.getLocalName() + " no se ha podido registrar correctamente");
+			getLogger().info("Protocolo_registro_comprador",
+					"Agente vendedor " + getAgent().getName() + " no registrado");
 		}
-
 	}
 
 	private class Protocolo_deposito extends TickerBehaviour {
@@ -148,7 +104,7 @@ public class SellerAgent extends POAAgent {
 			ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
 			request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
 			request.setPerformative(ACLMessage.REQUEST);
-			request.addReceiver(lonja);
+			request.addReceiver(lonjaAgent);
 			request.setConversationId(Tokens.LOTES);
 			MensajeLotes ml = new MensajeLotes();
 			ml.setLotes(lotes);

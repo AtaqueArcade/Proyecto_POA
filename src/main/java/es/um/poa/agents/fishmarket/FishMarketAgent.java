@@ -3,23 +3,18 @@ package es.um.poa.agents.fishmarket;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.List;
 import java.util.Set;
-
 import org.yaml.snakeyaml.Yaml;
 import jade.domain.FIPAException;
 import es.um.poa.agents.POAAgent;
-import es.um.poa.messages.MensajeSubscripcion;
+import es.um.poa.messages.MensajeRegistro;
 import es.um.poa.tokens.Tokens;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.domain.DFService;
 import jade.domain.FIPAAgentManagement.DFAgentDescription;
-import jade.domain.FIPAAgentManagement.FailureException;
 import jade.domain.FIPAAgentManagement.NotUnderstoodException;
 import jade.domain.FIPAAgentManagement.RefuseException;
 import jade.domain.FIPAAgentManagement.ServiceDescription;
@@ -27,13 +22,11 @@ import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import jade.lang.acl.UnreadableException;
 import jade.proto.AchieveREResponder;
-import jade.proto.SubscriptionResponder;
-import jade.proto.SubscriptionResponder.SubscriptionManager;
 
 public class FishMarketAgent extends POAAgent {
 
 	private static final long serialVersionUID = 1L;
-	private List<AID> sellers;
+	private Set<AID> sellers;
 	private Set<AID> buyers;
 
 	public void setup() {
@@ -44,7 +37,7 @@ public class FishMarketAgent extends POAAgent {
 			FishMarketAgentConfig config = initAgentFromConfigFile(configFile);
 
 			if (config != null) {
-				this.sellers = new LinkedList<AID>();
+				this.sellers = new HashSet<AID>();
 				this.buyers = new HashSet<AID>();
 				DFAgentDescription dfd = new DFAgentDescription();
 				dfd.setName(getAID());
@@ -57,17 +50,15 @@ public class FishMarketAgent extends POAAgent {
 				} catch (FIPAException fe) {
 					fe.printStackTrace();
 				}
-				// Registrar tanto vendedores como compradores
-				MessageTemplate template = MessageTemplate.MatchConversationId(Tokens.SUBSCRIPCION);
+
+				// Registrar agentes en la lonja
+				MessageTemplate template = MessageTemplate.MatchConversationId(Tokens.REGISTRO);
 				addBehaviour(new Protocolo_registro_respuesta(this, template));
-				
-				// Registrar comprardores
-				MessageTemplate templateComprador = MessageTemplate.MatchConversationId("Registrar_comprador");
-				addBehaviour(new Protocolo_registro_respuestaComprador(this, templateComprador));
-				
-				// Admite lotes de los vendedores y los disone en venta
+
+				// Admitir lotes de los vendedores
 				template = MessageTemplate.MatchConversationId(Tokens.LOTES);
 				addBehaviour(new Protocolo_deposito_respuesta(this, template));
+
 			}
 		} else {
 			this.getLogger().info("ERROR", "Requiere fichero de cofiguraci√≥n.");
@@ -89,58 +80,46 @@ public class FishMarketAgent extends POAAgent {
 		return config;
 	}
 
-	private class Protocolo_registro_respuesta extends SubscriptionResponder implements SubscriptionManager {
+	private class Protocolo_registro_respuesta extends AchieveREResponder {
 		private static final long serialVersionUID = 1L;
-		List<Subscription> subcripciones = new ArrayList<Subscription>();
+		MensajeRegistro mr;
 
 		public Protocolo_registro_respuesta(Agent a, MessageTemplate mt) {
 			super(a, mt);
 		}
 
 		@Override
-		protected ACLMessage handleSubscription(ACLMessage subscription) {
-			// Subscription s = getSubscription(subscription);
-			AID sender = subscription.getSender();
-			ACLMessage response = subscription.createReply();
-			response.setPerformative(ACLMessage.REFUSE);
-			MensajeSubscripcion ms = null;
+		protected ACLMessage handleRequest(ACLMessage request) throws NotUnderstoodException, RefuseException {
 			try {
-				ms = (MensajeSubscripcion) subscription.getContentObject();
+				mr = (MensajeRegistro) request.getContentObject();
 			} catch (UnreadableException e) {
-				// TODO Auto-generated catch block
 				e.printStackTrace();
 			}
-			if (!sellers.contains(sender) && ms.getRol().equals("seller")) {
-				sellers.add(sender);
-				response.setPerformative(ACLMessage.AGREE);
-				getLogger().info("Protocolo_registro_respuesta", sender.getLocalName() + " aceptado en la lonja");
-				// Incorporar al vendedor
+			// Caso comprador
+			if (mr.getRol().equals("buyer") && !buyers.contains(request.getSender())) {
+				buyers.add(request.getSender());
+				ACLMessage msg = request.createReply();
+				msg.setPerformative(ACLMessage.AGREE);
+				return msg;
 			}
+			// Caso vendedor
+			else if (mr.getRol().equals("seller") && !sellers.contains(request.getSender())) {
+				sellers.add(request.getSender());
+				ACLMessage msg = request.createReply();
+				msg.setPerformative(ACLMessage.AGREE);
+				return msg;
+			}
+			// Registro no v·lido
+			else {
+				ACLMessage msg = request.createReply();
+				msg.setPerformative(ACLMessage.REFUSE);
+				return msg;
+			}
+		}
+
+		@Override
+		protected ACLMessage prepareResultNotification(ACLMessage request, ACLMessage response) {
 			return response;
-		}
-
-		@Override
-		public boolean deregister(Subscription subscription) throws FailureException {
-			synchronized (subcripciones) {
-				getLogger().info("Protocolo_registro_respuesta", subscription.getMessage().getSender().getLocalName()
-						+ " ha anulado su subscripcion en la lonja");
-				subcripciones.remove(subscription);
-				if (subcripciones.isEmpty()) {
-					getLogger().info("Protocolo_registro_respuesta", "Ningun agente subscrito, eliminando.");
-					getAgent().doDelete();
-				}
-			}
-			return true;
-		}
-
-		@Override
-		public boolean register(Subscription subscription) throws RefuseException, NotUnderstoodException {
-			synchronized (subcripciones) {
-				getLogger().info("Protocolo_registro_respuesta",
-						subscription.getMessage().getSender().getLocalName() + " se ha subscrito en la lonja");
-				subcripciones.add(subscription);
-			}
-			return true;
 		}
 	}
 
@@ -159,46 +138,8 @@ public class FishMarketAgent extends POAAgent {
 			if (request != null) {// aumentar condiciones
 				getLogger().info("Protocolo_deposito_respuesta", "Lotes recibidos!");
 				// hacer cosas
+
 			}
 		}
 	}
-	
-	
-	private class Protocolo_registro_respuestaComprador extends AchieveREResponder {
-		private static final long serialVersionUID = 1L;
-		
-		public Protocolo_registro_respuestaComprador(Agent a, MessageTemplate mt) {
-			super(a, mt);
-		}
-		
-		@Override
-		protected ACLMessage handleRequest(ACLMessage request) throws NotUnderstoodException, RefuseException {
-			String type = null;
-			try {
-				type = (String) request.getContentObject();
-			} catch (UnreadableException e) {
-				e.printStackTrace();
-			}
-			if(type.equals("buyers")) {
-				if (!buyers.contains(request.getSender())) {
-					buyers.add(request.getSender());
-					ACLMessage msg = request.createReply();
-					msg.setPerformative(ACLMessage.AGREE);
-					return msg;
-				}
-				else {
-					ACLMessage msg = request.createReply();
-					msg.setPerformative(ACLMessage.REFUSE);
-					return msg;
-				}
-			}
-			else { //CASOS VENDEDOR
-				ACLMessage msg = request.createReply();
-				msg.setPerformative(ACLMessage.REFUSE);
-				return msg;
-			}
-		}
-		
-	}
-	
 }
