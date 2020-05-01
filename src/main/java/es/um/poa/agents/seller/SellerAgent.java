@@ -4,12 +4,14 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.LinkedList;
 import java.util.List;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.TickerBehaviour;
 import jade.domain.FIPANames;
 import jade.lang.acl.ACLMessage;
+import jade.lang.acl.MessageTemplate;
 import jade.proto.AchieveREInitiator;
 import org.yaml.snakeyaml.Yaml;
 import es.um.poa.agents.POAAgent;
@@ -21,6 +23,7 @@ public class SellerAgent extends POAAgent {
 	private AID lonjaAgent = new AID("Lonja", AID.ISLOCALNAME);
 	private static final long serialVersionUID = 1L;
 	private List<Lot> lotes;
+	private List<Lot> capturas;
 
 	public void setup() {
 		super.setup();
@@ -30,9 +33,10 @@ public class SellerAgent extends POAAgent {
 			String configFile = (String) args[0];
 			SellerAgentConfig config = initAgentFromConfigFile(configFile);
 			if (config != null) {
-				this.lotes = config.getLots();
+				this.lotes = new LinkedList<Lot>();
+				this.capturas = config.getLots();
 
-				// Registro en la lonja
+				// Registrar en la lonja
 				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
 				request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
 				request.addReceiver(lonjaAgent);
@@ -46,8 +50,24 @@ public class SellerAgent extends POAAgent {
 				}
 				addBehaviour(new Protocolo_registro_vendedor(this, request));
 
-				// Añade mercancía periodicamente
-				addBehaviour(new Protocolo_deposito(this, 6000));
+				// Vuelve a conseguir pescado periódicamente
+				addBehaviour(new Protocolo_reabastecer(this, 3000));
+
+				// Depositar las mercancías en la lonja periódicamente
+				request = new ACLMessage(ACLMessage.REQUEST);
+				request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
+				request.addReceiver(lonjaAgent);
+				request.setConversationId(Tokens.LOTES);
+				MensajeLotes ml = new MensajeLotes();
+				ml.setLotes(lotes);
+				try {
+					request.setContentObject(ml);
+				} catch (IOException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+				mr.setRol("seller");
+				addBehaviour(new Protocolo_deposito(this, 6000, request));
 
 			} else {
 				doDelete();
@@ -92,32 +112,47 @@ public class SellerAgent extends POAAgent {
 		}
 	}
 
-	private class Protocolo_deposito extends TickerBehaviour {
+	private class Protocolo_reabastecer extends TickerBehaviour {
+		private static final long serialVersionUID = 1L;
 
-		public Protocolo_deposito(Agent a, long period) {
+		public Protocolo_reabastecer(Agent a, long period) {
 			super(a, period);
+		}
+
+		@Override
+		protected void onTick() {
+			// El vendedor a recargado sus lotes
+			lotes.addAll(capturas);
+		}
+	}
+
+	private class Protocolo_deposito extends TickerBehaviour {
+		private ACLMessage request;
+
+		public Protocolo_deposito(Agent a, long period, ACLMessage request) {
+			super(a, period);
+			this.request = request;
 		}
 
 		private static final long serialVersionUID = 1L;
 
 		public void onTick() {
-			ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
-			request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
-			request.setPerformative(ACLMessage.REQUEST);
-			request.addReceiver(lonjaAgent);
-			request.setConversationId(Tokens.LOTES);
-			MensajeLotes ml = new MensajeLotes();
-			ml.setLotes(lotes);
-			try {
-				request.setContentObject(ml);
-			} catch (IOException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
+			if (lotes.size() > 0) {
+				myAgent.send(request);
+				MessageTemplate mt = MessageTemplate.MatchConversationId(Tokens.LOTES);
+				ACLMessage response = myAgent.receive(mt);
+				if (response != null) {
+					if (response.getPerformative() == ACLMessage.AGREE) {
+						getLogger().info("Protocolo_deposito",
+								"El vendedor " + getAgent().getName() + " ha agregado " + lotes + " a la lonja");
+						// El vendedor ha vaciado sus lotes
+						lotes = new LinkedList<Lot>();
+					} else if (response.getPerformative() == ACLMessage.REFUSE) {
+						getLogger().info("Protocolo_deposito",
+								"El vendedor " + getAgent().getName() + " ha sido rechazado por la lonja");
+					}
+				}
 			}
-			myAgent.send(request);
-			getLogger().info("Protocolo_deposito", "Lotes enviados");
-			// Analizar respuesta, eliminar lotes locales
-			// Recargar lotes?
 		}
 	}
 }
