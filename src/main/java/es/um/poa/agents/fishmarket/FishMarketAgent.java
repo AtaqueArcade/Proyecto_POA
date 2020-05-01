@@ -4,8 +4,11 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
+
 import org.yaml.snakeyaml.Yaml;
 import jade.domain.FIPAException;
 import es.um.poa.agents.POAAgent;
@@ -30,8 +33,8 @@ import jade.proto.SubscriptionResponder.SubscriptionManager;
 public class FishMarketAgent extends POAAgent {
 
 	private static final long serialVersionUID = 1L;
-	private LinkedList<AID> sellers;
-	private LinkedList<AID> buyers;
+	private List<AID> sellers;
+	private Set<AID> buyers;
 
 	public void setup() {
 		super.setup();
@@ -42,7 +45,7 @@ public class FishMarketAgent extends POAAgent {
 
 			if (config != null) {
 				this.sellers = new LinkedList<AID>();
-				this.buyers = new LinkedList<AID>();
+				this.buyers = new HashSet<AID>();
 				DFAgentDescription dfd = new DFAgentDescription();
 				dfd.setName(getAID());
 				ServiceDescription sd = new ServiceDescription();
@@ -170,10 +173,30 @@ public class FishMarketAgent extends POAAgent {
 		
 		@Override
 		protected ACLMessage handleRequest(ACLMessage request) throws NotUnderstoodException, RefuseException {
-			buyers.add(request.getSender());
-			ACLMessage msg = request.createReply();
-			msg.setPerformative(ACLMessage.AGREE);
-			return msg;
+			String type = null;
+			try {
+				type = (String) request.getContentObject();
+			} catch (UnreadableException e) {
+				e.printStackTrace();
+			}
+			if(type.equals("buyers")) {
+				if (!buyers.contains(request.getSender())) {
+					buyers.add(request.getSender());
+					ACLMessage msg = request.createReply();
+					msg.setPerformative(ACLMessage.AGREE);
+					return msg;
+				}
+				else {
+					ACLMessage msg = request.createReply();
+					msg.setPerformative(ACLMessage.REFUSE);
+					return msg;
+				}
+			}
+			else { //CASOS VENDEDOR
+				ACLMessage msg = request.createReply();
+				msg.setPerformative(ACLMessage.REFUSE);
+				return msg;
+			}
 		}
 		
 	}

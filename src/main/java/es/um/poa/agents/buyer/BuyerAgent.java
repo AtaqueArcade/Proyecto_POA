@@ -2,6 +2,7 @@ package es.um.poa.agents.buyer;
 
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.InputStream;
 
 import org.yaml.snakeyaml.Yaml;
@@ -18,6 +19,7 @@ public class BuyerAgent extends POAAgent {
 	private AID lonjaAgent = new AID("Lonja", AID.ISLOCALNAME);
 	private static final long serialVersionUID = 1L;
 	private float saldo; // Lo usare despues
+	private String type = "buyer";
 
 	public void setup() {
 		super.setup();
@@ -29,11 +31,18 @@ public class BuyerAgent extends POAAgent {
 			
 			if(config != null) {
 				saldo = config.getBudget();
+				
 				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
 				request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
 				request.addReceiver(lonjaAgent);
-				request.setConversationId("Registrar_comprador");
+				request.setConversationId("subscripcion");
+				try {
+					request.setContentObject(type);
+				} catch (IOException e) {
+					e.printStackTrace();
+				}
 				addBehaviour(new Protocolo_registro_comprador(this, request));
+				
 			}
 			else {
 				doDelete();
@@ -60,9 +69,6 @@ public class BuyerAgent extends POAAgent {
 	}
 	
 	private class Protocolo_registro_comprador extends AchieveREInitiator {
-		/**
-		 * 
-		 */
 		private static final long serialVersionUID = 1L;
 
 		public Protocolo_registro_comprador(Agent a, ACLMessage msg) {
