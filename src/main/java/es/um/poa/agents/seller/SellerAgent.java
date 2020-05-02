@@ -10,7 +10,6 @@ import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.TickerBehaviour;
-import jade.domain.FIPANames;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import jade.lang.acl.UnreadableException;
@@ -41,7 +40,7 @@ public class SellerAgent extends POAAgent {
 				this.lotes = new LinkedList<Lot>();
 				this.capturas = config.getLots();
 				this.beneficios = 0;
-				aceptarPagos = true;
+				aceptarPagos = false;
 
 				// Registrar en la lonja
 				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
@@ -74,9 +73,15 @@ public class SellerAgent extends POAAgent {
 				mr.setRol("seller");
 				addBehaviour(new Protocolo_deposito(this, 6000, request));
 
-				// Recibe los beneficios de las ventas producidas en la lonja
+				// Responde a las proposiciones de la lonja de retirar el dinero
 				MessageTemplate template = MessageTemplate.MatchConversationId(Tokens.INGRESO);
 				addBehaviour(new Protocolo_cobro_respuesta(template));
+
+				// Si es un agente de los que retira el dinero voluntariamente,
+				// Lo pedirá con la cadencia que considere
+				if (!aceptarPagos) {
+					addBehaviour(new Protocolo_cobro_propio(this, 12000));
+				}
 
 			} else {
 				doDelete();
@@ -182,24 +187,47 @@ public class SellerAgent extends POAAgent {
 				if (response.getPerformative() == ACLMessage.INFORM) {
 					if (aceptarPagos) {
 						msg = new ACLMessage(ACLMessage.AGREE);
+						msg.setConversationId(Tokens.INGRESO);
 						msg.addReceiver(lonjaAgent);
 						myAgent.send(msg);
 					} else {
 						msg = new ACLMessage(ACLMessage.REFUSE);
+						msg.setConversationId(Tokens.INGRESO);
 						msg.addReceiver(lonjaAgent);
 						myAgent.send(msg);
 					}
-				}
-				if (response.getPerformative() == ACLMessage.ACCEPT_PROPOSAL) {
+				} else if (response.getPerformative() == ACLMessage.REQUEST) {
 					try {
 						MensajePago mp = (MensajePago) response.getContentObject();
 						beneficios += mp.getCantidad();
+						getLogger().info("Protocolo_cobro_respuesta", "Agente " + getAgent().getName() + " ha obtenido "
+								+ mp.getCantidad() + " [Beneficio total: " + beneficios + " ]");
 					} catch (UnreadableException e) {
 						// TODO Auto-generated catch block
 						e.printStackTrace();
 					}
+				} else if (response.getPerformative() == ACLMessage.FAILURE) {
+					getLogger().info("Protocolo_cobro_propio",
+							"Agente " + getAgent().getName() + " no ha podido obtener sus beneficios");
 				}
 			}
+		}
+	}
+
+	private class Protocolo_cobro_propio extends TickerBehaviour {
+		private static final long serialVersionUID = 1L;
+		private ACLMessage msg;
+
+		public Protocolo_cobro_propio(Agent a, long period) {
+			super(a, period);
+		}
+
+		@Override
+		protected void onTick() {
+			msg = new ACLMessage(ACLMessage.AGREE);
+			msg.setConversationId(Tokens.INGRESO);
+			msg.addReceiver(lonjaAgent);
+			myAgent.send(msg);
 		}
 	}
 }

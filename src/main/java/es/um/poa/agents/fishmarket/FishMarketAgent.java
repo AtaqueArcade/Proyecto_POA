@@ -123,6 +123,11 @@ public class FishMarketAgent extends POAAgent {
 			else if (mr.getRol().equals("seller") && !sellers.contains(request.getSender())) {
 				sellers.add(request.getSender());
 				msg.setPerformative(ACLMessage.AGREE);
+
+				// Temporal
+				ingresosSeller.put(request.getSender(), 10.0);
+				//
+
 				return msg;
 			}
 			// Registro no válido
@@ -178,7 +183,7 @@ public class FishMarketAgent extends POAAgent {
 
 	private class Protocolo_cobro extends TickerBehaviour {
 		private static final long serialVersionUID = 1L;
-		private Set<AID> sellers_to_avoid;
+		private Set<AID> sellers_to_avoid = new HashSet<AID>();
 		private MessageTemplate mt;
 		private ACLMessage msg;
 
@@ -194,6 +199,7 @@ public class FishMarketAgent extends POAAgent {
 						&& !sellers_to_avoid.contains(seller)) {
 					msg = new ACLMessage(ACLMessage.INFORM);
 					msg.addReceiver(seller);
+					msg.setConversationId(Tokens.INGRESO);
 					myAgent.send(msg);
 				}
 			}
@@ -206,17 +212,27 @@ public class FishMarketAgent extends POAAgent {
 					sellers_to_avoid.add(request.getSender());
 				// Acepta el pago y se realiza
 				else if (request.getPerformative() == ACLMessage.AGREE) {
-					ACLMessage payment = new ACLMessage(ACLMessage.ACCEPT_PROPOSAL);
-					MensajePago mp = new MensajePago();
-					mp.setCantidad(ingresosSeller.get(request.getSender()));
-					try {
-						payment.setContentObject(mp);
-					} catch (IOException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
+					if ((ingresosSeller.get(request.getSender()) != null)
+							&& (ingresosSeller.get(request.getSender()) > 0)) {
+						ACLMessage payment = new ACLMessage(ACLMessage.REQUEST);
+						payment.addReceiver(request.getSender());
+						payment.setConversationId(Tokens.INGRESO);
+						MensajePago mp = new MensajePago();
+						mp.setCantidad(ingresosSeller.get(request.getSender()));
+						try {
+							payment.setContentObject(mp);
+						} catch (IOException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						}
+						myAgent.send(payment);
+						ingresosSeller.put(request.getSender(), 0.0);
+					} else {
+						ACLMessage wrongPayment = new ACLMessage(ACLMessage.FAILURE);
+						wrongPayment.addReceiver(request.getSender());
+						wrongPayment.setConversationId(Tokens.INGRESO);
+						myAgent.send(wrongPayment);
 					}
-					myAgent.send(payment);
-					ingresosSeller.put(request.getSender(), 0.0);
 				}
 			}
 		}
