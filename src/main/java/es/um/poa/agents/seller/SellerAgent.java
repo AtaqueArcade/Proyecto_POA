@@ -8,14 +8,17 @@ import java.util.LinkedList;
 import java.util.List;
 import jade.core.AID;
 import jade.core.Agent;
+import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.TickerBehaviour;
 import jade.domain.FIPANames;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
+import jade.lang.acl.UnreadableException;
 import jade.proto.AchieveREInitiator;
 import org.yaml.snakeyaml.Yaml;
 import es.um.poa.agents.POAAgent;
 import es.um.poa.messages.MensajeLotes;
+import es.um.poa.messages.MensajePago;
 import es.um.poa.messages.MensajeRegistro;
 import es.um.poa.tokens.Tokens;
 
@@ -24,6 +27,8 @@ public class SellerAgent extends POAAgent {
 	private static final long serialVersionUID = 1L;
 	private List<Lot> lotes;
 	private List<Lot> capturas;
+	private double beneficios;
+	private boolean aceptarPagos;
 
 	public void setup() {
 		super.setup();
@@ -35,10 +40,11 @@ public class SellerAgent extends POAAgent {
 			if (config != null) {
 				this.lotes = new LinkedList<Lot>();
 				this.capturas = config.getLots();
+				this.beneficios = 0;
+				aceptarPagos = true;
 
 				// Registrar en la lonja
 				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
-				request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
 				request.addReceiver(lonjaAgent);
 				request.setConversationId(Tokens.REGISTRO);
 				MensajeRegistro mr = new MensajeRegistro();
@@ -55,7 +61,6 @@ public class SellerAgent extends POAAgent {
 
 				// Depositar las mercancías en la lonja periódicamente
 				request = new ACLMessage(ACLMessage.REQUEST);
-				request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
 				request.addReceiver(lonjaAgent);
 				request.setConversationId(Tokens.LOTES);
 				MensajeLotes ml = new MensajeLotes();
@@ -68,6 +73,10 @@ public class SellerAgent extends POAAgent {
 				}
 				mr.setRol("seller");
 				addBehaviour(new Protocolo_deposito(this, 6000, request));
+
+				// Recibe los beneficios de las ventas producidas en la lonja
+				MessageTemplate template = MessageTemplate.MatchConversationId(Tokens.INGRESO);
+				addBehaviour(new Protocolo_cobro_respuesta(template));
 
 			} else {
 				doDelete();
@@ -150,6 +159,44 @@ public class SellerAgent extends POAAgent {
 					} else if (response.getPerformative() == ACLMessage.REFUSE) {
 						getLogger().info("Protocolo_deposito",
 								"El vendedor " + getAgent().getName() + " ha sido rechazado por la lonja");
+					}
+				}
+			}
+		}
+	}
+
+	private class Protocolo_cobro_respuesta extends CyclicBehaviour {
+		private static final long serialVersionUID = 1L;
+		private MessageTemplate mt;
+		private ACLMessage msg;
+
+		public Protocolo_cobro_respuesta(MessageTemplate mt) {
+			super();
+			this.mt = mt;
+		}
+
+		@Override
+		public void action() {
+			ACLMessage response = myAgent.receive(mt);
+			if (response != null) {
+				if (response.getPerformative() == ACLMessage.INFORM) {
+					if (aceptarPagos) {
+						msg = new ACLMessage(ACLMessage.AGREE);
+						msg.addReceiver(lonjaAgent);
+						myAgent.send(msg);
+					} else {
+						msg = new ACLMessage(ACLMessage.REFUSE);
+						msg.addReceiver(lonjaAgent);
+						myAgent.send(msg);
+					}
+				}
+				if (response.getPerformative() == ACLMessage.ACCEPT_PROPOSAL) {
+					try {
+						MensajePago mp = (MensajePago) response.getContentObject();
+						beneficios += mp.getCantidad();
+					} catch (UnreadableException e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
 					}
 				}
 			}

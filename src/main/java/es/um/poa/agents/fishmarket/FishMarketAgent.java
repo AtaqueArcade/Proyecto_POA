@@ -2,6 +2,7 @@ package es.um.poa.agents.fishmarket;
 
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,6 +15,7 @@ import jade.domain.FIPAException;
 import es.um.poa.agents.POAAgent;
 import es.um.poa.agents.seller.Lot;
 import es.um.poa.messages.MensajeLotes;
+import es.um.poa.messages.MensajePago;
 import es.um.poa.messages.MensajeRegistro;
 import es.um.poa.tokens.Tokens;
 import jade.core.AID;
@@ -35,7 +37,7 @@ public class FishMarketAgent extends POAAgent {
 	private static final long serialVersionUID = 1L;
 	private Set<AID> sellers;
 	private Map<AID, List<Lot>> lotes;
-	private Map<AID, Float> ingresosSeller;
+	private Map<AID, Double> ingresosSeller;
 	private Set<AID> buyers;
 
 	public void setup() {
@@ -49,7 +51,7 @@ public class FishMarketAgent extends POAAgent {
 				this.sellers = new HashSet<AID>();
 				this.buyers = new HashSet<AID>();
 				this.lotes = new HashMap<AID, List<Lot>>();
-				this.ingresosSeller = new HashMap<AID, Float>();
+				this.ingresosSeller = new HashMap<AID, Double>();
 				DFAgentDescription dfd = new DFAgentDescription();
 				dfd.setName(getAID());
 				ServiceDescription sd = new ServiceDescription();
@@ -110,23 +112,21 @@ public class FishMarketAgent extends POAAgent {
 			} catch (UnreadableException e) {
 				e.printStackTrace();
 			}
+			ACLMessage msg = request.createReply();
 			// Caso comprador
 			if (mr.getRol().equals("buyer") && !buyers.contains(request.getSender())) {
 				buyers.add(request.getSender());
-				ACLMessage msg = request.createReply();
 				msg.setPerformative(ACLMessage.AGREE);
 				return msg;
 			}
 			// Caso vendedor
 			else if (mr.getRol().equals("seller") && !sellers.contains(request.getSender())) {
 				sellers.add(request.getSender());
-				ACLMessage msg = request.createReply();
 				msg.setPerformative(ACLMessage.AGREE);
 				return msg;
 			}
 			// Registro no válido
 			else {
-				ACLMessage msg = request.createReply();
 				msg.setPerformative(ACLMessage.REFUSE);
 				return msg;
 			}
@@ -178,7 +178,9 @@ public class FishMarketAgent extends POAAgent {
 
 	private class Protocolo_cobro extends TickerBehaviour {
 		private static final long serialVersionUID = 1L;
-		MessageTemplate mt;
+		private Set<AID> sellers_to_avoid;
+		private MessageTemplate mt;
+		private ACLMessage msg;
 
 		public Protocolo_cobro(Agent a, long period, MessageTemplate mt) {
 			super(a, period);
@@ -186,8 +188,37 @@ public class FishMarketAgent extends POAAgent {
 		}
 
 		public void onTick() {
+			msg = new ACLMessage(ACLMessage.INFORM);
+			for (AID seller : sellers) {
+				if ((ingresosSeller.get(seller) != null) && (ingresosSeller.get(seller) > 0)
+						&& !sellers_to_avoid.contains(seller)) {
+					msg = new ACLMessage(ACLMessage.INFORM);
+					msg.addReceiver(seller);
+					myAgent.send(msg);
+				}
+			}
+			// Dos formas de procesar el pago: que confirme la transacción el
+			// vendedor o que la deniegue para requerirla despues
 			ACLMessage request = myAgent.receive(mt);
-			// TODO CHECKAR OPCION DE RETIRAR SIEMPRE O A MANO!
+			if (request != null) {
+				// Deniega el pago
+				if (request.getPerformative() == ACLMessage.REFUSE)
+					sellers_to_avoid.add(request.getSender());
+				// Acepta el pago y se realiza
+				else if (request.getPerformative() == ACLMessage.AGREE) {
+					ACLMessage payment = new ACLMessage(ACLMessage.ACCEPT_PROPOSAL);
+					MensajePago mp = new MensajePago();
+					mp.setCantidad(ingresosSeller.get(request.getSender()));
+					try {
+						payment.setContentObject(mp);
+					} catch (IOException e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
+					}
+					myAgent.send(payment);
+					ingresosSeller.put(request.getSender(), 0.0);
+				}
+			}
 		}
 	}
 }
