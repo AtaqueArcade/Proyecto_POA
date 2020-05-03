@@ -14,6 +14,7 @@ import org.yaml.snakeyaml.Yaml;
 import jade.domain.FIPAException;
 import es.um.poa.agents.POAAgent;
 import es.um.poa.agents.seller.Lot;
+import es.um.poa.messages.MensajeCredito;
 import es.um.poa.messages.MensajeLotes;
 import es.um.poa.messages.MensajePago;
 import es.um.poa.messages.MensajeRegistro;
@@ -38,6 +39,7 @@ public class FishMarketAgent extends POAAgent {
 	private Set<AID> sellers;
 	private Map<AID, List<Lot>> lotes;
 	private Map<AID, Double> ingresosSeller;
+	private Map<AID, Double> creditoBuyer;
 	private Set<AID> buyers;
 
 	public void setup() {
@@ -75,6 +77,10 @@ public class FishMarketAgent extends POAAgent {
 				// Ingresar dinero de los vendedores
 				template = MessageTemplate.MatchConversationId(Tokens.INGRESO);
 				addBehaviour(new Protocolo_cobro(this, 6000, template));
+
+				// Ingresar dinero en las cuentas de los compradores
+				template = MessageTemplate.MatchConversationId(Tokens.CREDITO);
+				addBehaviour(new Protocolo_apertura_credito_respuesta(template));
 
 			}
 		} else {
@@ -123,11 +129,6 @@ public class FishMarketAgent extends POAAgent {
 			else if (mr.getRol().equals("seller") && !sellers.contains(request.getSender())) {
 				sellers.add(request.getSender());
 				msg.setPerformative(ACLMessage.AGREE);
-
-				// Temporal
-				ingresosSeller.put(request.getSender(), 10.0);
-				//
-
 				return msg;
 			}
 			// Registro no válido
@@ -203,14 +204,15 @@ public class FishMarketAgent extends POAAgent {
 					myAgent.send(msg);
 				}
 			}
-			// Dos formas de procesar el pago: que confirme la transacción el
-			// vendedor o que la deniegue para requerirla despues
+			// Dos formas de procesar el pago: que confirme la transacción en el
+			// momento o que el vendedor la deniegue para requerirla
+			// él con sus parámetros
 			ACLMessage request = myAgent.receive(mt);
 			if (request != null) {
-				// Deniega el pago
+				// Deniega el pago, enviará el mensaje cuando considere
 				if (request.getPerformative() == ACLMessage.REFUSE)
 					sellers_to_avoid.add(request.getSender());
-				// Acepta el pago y se realiza
+				// Acepta todos los pagos, automatizados y del vendedor
 				else if (request.getPerformative() == ACLMessage.AGREE) {
 					if ((ingresosSeller.get(request.getSender()) != null)
 							&& (ingresosSeller.get(request.getSender()) > 0)) {
@@ -226,13 +228,53 @@ public class FishMarketAgent extends POAAgent {
 							e.printStackTrace();
 						}
 						myAgent.send(payment);
-						ingresosSeller.put(request.getSender(), 0.0);
+						synchronized (ingresosSeller) {
+							ingresosSeller.put(request.getSender(), 0.0);
+						}
 					} else {
 						ACLMessage wrongPayment = new ACLMessage(ACLMessage.FAILURE);
 						wrongPayment.addReceiver(request.getSender());
 						wrongPayment.setConversationId(Tokens.INGRESO);
 						myAgent.send(wrongPayment);
 					}
+				}
+			}
+		}
+	}
+
+	private class Protocolo_apertura_credito_respuesta extends CyclicBehaviour {
+		private static final long serialVersionUID = 1L;
+		private MessageTemplate mt;
+		private ACLMessage msg;
+
+		public Protocolo_apertura_credito_respuesta(MessageTemplate mt) {
+			this.mt = mt;
+		}
+
+		@Override
+		public void action() {
+			ACLMessage msg = myAgent.receive(mt);
+			if (msg != null) {
+				ACLMessage reply = msg.createReply();
+				if ((msg.getPerformative() == ACLMessage.REQUEST) && buyers.contains(msg.getSender())) {
+					reply.setPerformative(ACLMessage.AGREE);
+					myAgent.send(reply);
+				} else if ((msg.getPerformative() == ACLMessage.INFORM) && buyers.contains(msg.getSender())) {
+					try {
+						MensajeCredito mc = (MensajeCredito) msg.getContentObject();
+						double credito = mc.getCredito();
+						synchronized (creditoBuyer) {
+							if (creditoBuyer.get(msg.getSender()) != null)
+								credito += creditoBuyer.get(msg.getSender());
+							creditoBuyer.put(msg.getSender(), credito);
+						}
+					} catch (UnreadableException e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
+					}
+				} else {
+					reply.setPerformative(ACLMessage.REFUSE);
+					myAgent.send(reply);
 				}
 			}
 		}

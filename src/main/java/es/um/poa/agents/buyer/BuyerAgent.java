@@ -4,14 +4,14 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-
 import org.yaml.snakeyaml.Yaml;
-
 import es.um.poa.agents.POAAgent;
+import es.um.poa.messages.MensajeCredito;
 import es.um.poa.messages.MensajeRegistro;
 import es.um.poa.tokens.Tokens;
 import jade.core.AID;
 import jade.core.Agent;
+import jade.core.behaviours.TickerBehaviour;
 import jade.domain.FIPANames;
 import jade.lang.acl.ACLMessage;
 import jade.proto.AchieveREInitiator;
@@ -31,7 +31,7 @@ public class BuyerAgent extends POAAgent {
 			if (config != null) {
 				saldo = config.getBudget();
 
-				// Registro en la lonja
+				// Registrar en la lonja
 				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
 				request.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
 				request.addReceiver(lonjaAgent);
@@ -45,6 +45,19 @@ public class BuyerAgent extends POAAgent {
 				}
 				addBehaviour(new Protocolo_registro_comprador(this, request));
 
+				// Añadir crédito a la cuenta del comprador
+				request = new ACLMessage(ACLMessage.REQUEST);
+				request.addReceiver(lonjaAgent);
+				request.setConversationId(Tokens.CREDITO);
+				MensajeCredito mc = new MensajeCredito();
+				mc.setCredito(saldo);
+				try {
+					request.setContentObject(mc);
+				} catch (IOException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+				addBehaviour(new Protocolo_apertura_credito(this, 12000, request));
 			} else {
 				doDelete();
 			}
@@ -86,6 +99,27 @@ public class BuyerAgent extends POAAgent {
 		protected void handleRefuse(ACLMessage refuse) {
 			getLogger().info("Protocolo_registro_comprador",
 					"Agente comprador " + getAgent().getName() + " no registrado");
+		}
+	}
+
+	private class Protocolo_apertura_credito extends TickerBehaviour {
+
+		private static final long serialVersionUID = 1L;
+		ACLMessage request;
+
+		public Protocolo_apertura_credito(Agent a, long period, ACLMessage request) {
+			super(a, period);
+			this.request = request;
+		}
+
+		@Override
+		protected void onTick() {
+			if (saldo > 0) {
+				myAgent.send(request);
+				saldo = 0;
+			}
+			ACLMessage response = myAgent.receive(mt);
+
 		}
 	}
 }
