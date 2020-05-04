@@ -14,6 +14,7 @@ import org.yaml.snakeyaml.Yaml;
 import jade.domain.FIPAException;
 import es.um.poa.agents.POAAgent;
 import es.um.poa.agents.seller.Lot;
+import es.um.poa.messages.MensajeCompra;
 import es.um.poa.messages.MensajeCredito;
 import es.um.poa.messages.MensajeLotes;
 import es.um.poa.messages.MensajePago;
@@ -37,10 +38,11 @@ public class FishMarketAgent extends POAAgent {
 
 	private static final long serialVersionUID = 1L;
 	private Set<AID> sellers;
+	private Set<AID> buyers;
 	private Map<AID, List<Lot>> lotes;
+	private Map<AID, List<Lot>> lotesComprados;
 	private Map<AID, Double> ingresosSeller;
 	private Map<AID, Double> creditoBuyer;
-	private Set<AID> buyers;
 
 	public void setup() {
 		super.setup();
@@ -53,7 +55,9 @@ public class FishMarketAgent extends POAAgent {
 				this.sellers = new HashSet<AID>();
 				this.buyers = new HashSet<AID>();
 				this.lotes = new HashMap<AID, List<Lot>>();
+				this.lotesComprados = new HashMap<AID, List<Lot>>();
 				this.ingresosSeller = new HashMap<AID, Double>();
+				this.creditoBuyer = new HashMap<AID, Double>();
 				DFAgentDescription dfd = new DFAgentDescription();
 				dfd.setName(getAID());
 				ServiceDescription sd = new ServiceDescription();
@@ -81,6 +85,10 @@ public class FishMarketAgent extends POAAgent {
 				// Ingresar dinero en las cuentas de los compradores
 				template = MessageTemplate.MatchConversationId(Tokens.CREDITO);
 				addBehaviour(new Protocolo_apertura_credito_respuesta(template));
+
+				// Procesar las compras de los compradores
+				template = MessageTemplate.MatchConversationId(Tokens.COMPRAS);
+				addBehaviour(new Protocolo_retirada_compras_respuesta(template));
 
 			}
 		} else {
@@ -253,30 +261,54 @@ public class FishMarketAgent extends POAAgent {
 
 		@Override
 		public void action() {
-			ACLMessage msg = myAgent.receive(mt);
+			msg = myAgent.receive(mt);
 			if (msg != null) {
-				ACLMessage reply = msg.createReply();
 				if ((msg.getPerformative() == ACLMessage.REQUEST) && buyers.contains(msg.getSender())) {
-					reply.setPerformative(ACLMessage.AGREE);
-					myAgent.send(reply);
-				} else if ((msg.getPerformative() == ACLMessage.INFORM) && buyers.contains(msg.getSender())) {
 					try {
 						MensajeCredito mc = (MensajeCredito) msg.getContentObject();
-						double credito = mc.getCredito();
-						synchronized (creditoBuyer) {
-							if (creditoBuyer.get(msg.getSender()) != null)
-								credito += creditoBuyer.get(msg.getSender());
-							creditoBuyer.put(msg.getSender(), credito);
-						}
-					} catch (UnreadableException e) {
+						creditoBuyer.put(msg.getSender(), mc.getCredito());
+					} catch (Exception e) {
 						// TODO Auto-generated catch block
 						e.printStackTrace();
 					}
-				} else {
-					reply.setPerformative(ACLMessage.REFUSE);
-					myAgent.send(reply);
 				}
 			}
 		}
+	}
+
+	private class Protocolo_retirada_compras_respuesta extends CyclicBehaviour {
+
+		private static final long serialVersionUID = 1L;
+		private MessageTemplate mt;
+		private ACLMessage msg;
+
+		public Protocolo_retirada_compras_respuesta(MessageTemplate mt) {
+			this.mt = mt;
+		}
+
+		@Override
+		public void action() {
+			ACLMessage request = myAgent.receive(mt);
+			if (request != null) {
+				msg = request.createReply();
+				msg.setPerformative(ACLMessage.REFUSE);
+				if ((request.getPerformative() == ACLMessage.REQUEST) && (buyers.contains(request.getSender()))
+						&& lotesComprados.containsKey(request.getSender())
+						&& (lotesComprados.get(request.getSender()).size() > 0)) {
+					msg.setPerformative(ACLMessage.AGREE);
+					MensajeCompra mc = new MensajeCompra();
+					mc.setLotes(lotesComprados.get(request.getSender()));
+					lotesComprados.put(request.getSender(), new LinkedList<Lot>());
+					try {
+						msg.setContentObject(mc);
+					} catch (IOException e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
+					}
+				}
+				myAgent.send(msg);
+			}
+		}
+
 	}
 }
