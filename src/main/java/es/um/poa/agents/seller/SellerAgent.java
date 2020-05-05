@@ -204,6 +204,7 @@ public class SellerAgent extends POAAgent {
 				} else if (response.getPerformative() == ACLMessage.CONFIRM) {
 					try {
 						MensajePago mp = (MensajePago) response.getContentObject();
+						beneficios += mp.getCantidad();
 						getLogger().info("Protocolo_cobro_respuesta", "Agente " + getAgent().getName() + " ha obtenido "
 								+ mp.getCantidad() + " [Beneficio total: " + beneficios + " ]");
 					} catch (UnreadableException e) {

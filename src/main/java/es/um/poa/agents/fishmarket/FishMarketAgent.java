@@ -395,7 +395,7 @@ public class FishMarketAgent extends POAAgent {
 							// El mensaje de alguien interesado ha llegado,
 							// actualizamos todas las partes implicadas en la
 							// compra
-							if (precioActual >= precioMinimo) {
+							if (precioActual >= precioMinimo + decaidaDePrecio) {
 								compradorMercancia = request.getSender();
 								getLogger().info("Protocolo_subasta",
 										"Lote " + mercanciaSubastada.toString() + " comprado por "

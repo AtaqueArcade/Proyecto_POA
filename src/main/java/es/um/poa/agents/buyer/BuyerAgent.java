@@ -223,8 +223,8 @@ public class BuyerAgent extends POAAgent {
 						e.printStackTrace();
 					}
 				} else if (msg.getPerformative() == ACLMessage.REFUSE) {
-					getLogger().info("Protocolo_subasta_respuesta", "La lonja ha denegado al Agente comprador "
-							+ getAgent().getName() + " pujar por un lote deseado");
+					// Otro agente se ha adelantado a este comprador,
+					// actuar en consecuencia
 				}
 			}
 
