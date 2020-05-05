@@ -28,6 +28,7 @@ public class SellerAgent extends POAAgent {
 	private List<Lot> capturas;
 	private double beneficios;
 	private boolean aceptarPagos;
+	private boolean lonjaConfirmaPago;
 
 	public void setup() {
 		super.setup();
@@ -40,7 +41,8 @@ public class SellerAgent extends POAAgent {
 				this.lotes = new LinkedList<Lot>();
 				this.capturas = config.getLots();
 				this.beneficios = 0;
-				aceptarPagos = true;
+				this.aceptarPagos = true;
+				this.lonjaConfirmaPago = false;
 
 				// Registrar en la lonja
 				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
@@ -59,21 +61,10 @@ public class SellerAgent extends POAAgent {
 				addBehaviour(new Protocolo_reabastecer(this, 3000));
 
 				// Depositar las mercancías en la lonja periódicamente
-				request = new ACLMessage(ACLMessage.REQUEST);
-				request.addReceiver(lonjaAgent);
-				request.setConversationId(Tokens.LOTES);
-				MensajeLotes ml = new MensajeLotes();
-				ml.setLotes(lotes);
-				try {
-					request.setContentObject(ml);
-				} catch (IOException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
-				mr.setRol("seller");
-				addBehaviour(new Protocolo_deposito(this, 6000, request));
+				addBehaviour(new Protocolo_deposito(this, 6000));
 
-				// Responde a las proposiciones de la lonja de retirar el dinero
+				// Responder a las proposiciones de la lonja de retirar el
+				// dinero
 				MessageTemplate template = MessageTemplate.MatchConversationId(Tokens.INGRESO);
 				addBehaviour(new Protocolo_cobro_respuesta(template));
 
@@ -83,6 +74,9 @@ public class SellerAgent extends POAAgent {
 					addBehaviour(new Protocolo_cobro_propio(this, 12000));
 				}
 
+				// Recibir a los lotes no comprados y actuar en consecuencia
+				template = MessageTemplate.MatchConversationId(Tokens.SUBASTA);
+				addBehaviour(new Protocolo_subasta_respuesta(template));
 			} else {
 				doDelete();
 			}
@@ -116,7 +110,6 @@ public class SellerAgent extends POAAgent {
 		@Override
 		protected void handleAgree(ACLMessage agree) {
 			getLogger().info("Protocolo_registro_vendedor", "Agente vendedor" + getAgent().getName() + " registrado");
-
 		}
 
 		@Override
@@ -142,25 +135,36 @@ public class SellerAgent extends POAAgent {
 
 	private class Protocolo_deposito extends TickerBehaviour {
 		private ACLMessage request;
+		private LinkedList<Lot> lotesAVender;
 
-		public Protocolo_deposito(Agent a, long period, ACLMessage request) {
+		public Protocolo_deposito(Agent a, long period) {
 			super(a, period);
-			this.request = request;
 		}
 
 		private static final long serialVersionUID = 1L;
 
 		public void onTick() {
 			if (lotes.size() > 0) {
+				lotesAVender = new LinkedList<Lot>();
+				lotesAVender.addAll(lotes);
+				request = new ACLMessage(ACLMessage.REQUEST);
+				request.addReceiver(lonjaAgent);
+				request.setConversationId(Tokens.LOTES);
+				MensajeLotes ml = new MensajeLotes();
+				ml.setLotes(lotesAVender);
+				try {
+					request.setContentObject(ml);
+				} catch (IOException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
 				myAgent.send(request);
 				MessageTemplate mt = MessageTemplate.MatchConversationId(Tokens.LOTES);
 				ACLMessage response = myAgent.receive(mt);
 				if (response != null) {
 					if (response.getPerformative() == ACLMessage.AGREE) {
-						getLogger().info("Protocolo_deposito",
-								"El vendedor " + getAgent().getName() + " ha agregado " + lotes + " a la lonja");
 						// El vendedor ha vaciado sus lotes
-						lotes = new LinkedList<Lot>();
+						lotes.removeAll(lotesAVender);
 					} else if (response.getPerformative() == ACLMessage.REFUSE) {
 						getLogger().info("Protocolo_deposito",
 								"El vendedor " + getAgent().getName() + " ha sido rechazado por la lonja");
@@ -195,8 +199,9 @@ public class SellerAgent extends POAAgent {
 						msg.setConversationId(Tokens.INGRESO);
 						msg.addReceiver(lonjaAgent);
 						myAgent.send(msg);
+						lonjaConfirmaPago = true;
 					}
-				} else if (response.getPerformative() == ACLMessage.REQUEST) {
+				} else if (response.getPerformative() == ACLMessage.CONFIRM) {
 					try {
 						MensajePago mp = (MensajePago) response.getContentObject();
 						getLogger().info("Protocolo_cobro_respuesta", "Agente " + getAgent().getName() + " ha obtenido "
@@ -223,10 +228,33 @@ public class SellerAgent extends POAAgent {
 
 		@Override
 		protected void onTick() {
-			msg = new ACLMessage(ACLMessage.AGREE);
-			msg.setConversationId(Tokens.INGRESO);
-			msg.addReceiver(lonjaAgent);
-			myAgent.send(msg);
+			// Solo se activa si ya ha recibido una petición de la lonja como
+			// que hay pagos.
+			if (lonjaConfirmaPago) {
+				msg = new ACLMessage(ACLMessage.AGREE);
+				msg.setConversationId(Tokens.INGRESO);
+				msg.addReceiver(lonjaAgent);
+				myAgent.send(msg);
+			}
+		}
+	}
+
+	private class Protocolo_subasta_respuesta extends CyclicBehaviour {
+		private static final long serialVersionUID = 1L;
+		private MessageTemplate mt;
+		private ACLMessage msg;
+
+		public Protocolo_subasta_respuesta(MessageTemplate mt) {
+			super();
+			this.mt = mt;
+		}
+
+		@Override
+		public void action() {
+			msg = myAgent.receive(mt);
+			if (msg != null)
+				getLogger().info("Protocolo_subasta_respuesta",
+						"Agente vendedor" + getAgent().getName() + " notificado de su lote sin vender");
 		}
 	}
 }

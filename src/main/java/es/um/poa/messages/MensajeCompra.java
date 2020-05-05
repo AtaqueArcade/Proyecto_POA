@@ -16,7 +16,7 @@ public class MensajeCompra implements java.io.Serializable {
 		this.lotes = lotes;
 	}
 
-	public double getCteditoRestante() {
+	public double getCreditoRestante() {
 		return creditoRestante;
 	}
 
