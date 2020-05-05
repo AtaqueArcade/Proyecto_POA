@@ -46,6 +46,7 @@ public class FishMarketAgent extends POAAgent {
 	private Map<AID, List<Lot>> lotesComprados;
 	private Map<AID, Double> ingresosSeller;
 	private Map<AID, Double> creditoBuyer;
+	private double decaidaDePrecio;
 
 	private double precioMinimo;
 	private double precioInicial;
@@ -67,6 +68,7 @@ public class FishMarketAgent extends POAAgent {
 				// TODO Poner en base al lote? Declarar dentro como parámetro?
 				this.precioMinimo = 2.5;
 				this.precioInicial = 10.0;
+				this.decaidaDePrecio = 0.5;
 				DFAgentDescription dfd = new DFAgentDescription();
 				dfd.setName(getAID());
 				ServiceDescription sd = new ServiceDescription();
@@ -335,6 +337,7 @@ public class FishMarketAgent extends POAAgent {
 		private MessageTemplate mt;
 		private ACLMessage msg;
 		private AID vendedorMercancia;
+		private AID compradorMercancia;
 		private double precioMinimo;
 		private double precioInicial;
 		private double precioActual;
@@ -355,75 +358,83 @@ public class FishMarketAgent extends POAAgent {
 					Entry<AID, List<Lot>> entry = iterator.next();
 					vendedorMercancia = entry.getKey();
 					List<Lot> lotesASubastar = entry.getValue();
-					for (Lot mercanciaSubastada : lotesASubastar) {
-						precioActual = precioInicial;
-						ACLMessage request = myAgent.receive(mt);
-						while ((request == null) && precioActual >= precioMinimo) {
-							getLogger().info("Protocolo_subasta", "Ofertandose el lote " + mercanciaSubastada.toString()
-									+ " en la lonja por " + precioActual + "€");
-							MensajeSubasta ms = new MensajeSubasta();
-							ms.setLote(mercanciaSubastada);
-							ms.setPrecio(precioActual);
-							msg = new ACLMessage(ACLMessage.INFORM);
-							msg.setConversationId(Tokens.SUBASTA);
-							try {
-								msg.setContentObject(ms);
-							} catch (IOException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							}
-							for (AID buyer : buyers) {
-								if ((creditoBuyer.get(buyer) != null) && (creditoBuyer.get(buyer) >= precioActual)) {
-									msg.addReceiver(buyer);
-									myAgent.send(msg);
+					synchronized (lotesASubastar) {
+						for (Lot mercanciaSubastada : lotesASubastar) {
+							precioActual = precioInicial + decaidaDePrecio;
+							ACLMessage request = myAgent.receive(mt);
+							while ((request == null) && precioActual >= precioMinimo + decaidaDePrecio) {
+								precioActual -= decaidaDePrecio;
+								getLogger().info("Protocolo_subasta", "Ofertandose el lote "
+										+ mercanciaSubastada.toString() + " en la lonja por " + precioActual + "€");
+								MensajeSubasta ms = new MensajeSubasta();
+								ms.setLote(mercanciaSubastada);
+								ms.setPrecio(precioActual);
+								msg = new ACLMessage(ACLMessage.INFORM);
+								msg.setConversationId(Tokens.SUBASTA);
+								try {
+									msg.setContentObject(ms);
+								} catch (IOException e) {
+									// TODO Auto-generated catch block
+									e.printStackTrace();
 								}
-							}
-							try {
-								Thread.sleep(1500);
-							} catch (InterruptedException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							}
-							precioActual -= 0.50;
-							request = myAgent.receive(mt);
-						}
-						// El mensaje de alguien interesado ha llegado,
-						// actualizamos todas las partes implicadas en la compra
-						if (precioActual >= precioMinimo) {
-							getLogger().info("Protocolo_subasta",
-									"Lote " + mercanciaSubastada.toString() + " comprado por "
-											+ msg.getSender().getName().toString() + " a " + precioActual + "€!");
-							synchronized (ingresosSeller) {
-								ingresosSeller.put(vendedorMercancia, precioActual);
-								synchronized (lotesComprados) {
-									if (lotesComprados.get(msg.getSender()) == null)
-										lotesComprados.put(msg.getSender(), new LinkedList<Lot>());
-									lotesComprados.get(msg.getSender()).add(mercanciaSubastada);
+								for (AID buyer : buyers) {
+									if ((creditoBuyer.get(buyer) != null)
+											&& (creditoBuyer.get(buyer) >= precioActual)) {
+										msg.addReceiver(buyer);
+										myAgent.send(msg);
+									}
 								}
-								// Informar a los fallidos
-								while (request != null) {
+								try {
+									Thread.sleep(2000);
+								} catch (InterruptedException e) {
+									// TODO Auto-generated catch block
+									e.printStackTrace();
+								}
+								request = myAgent.receive(mt);
+							}
+							// El mensaje de alguien interesado ha llegado,
+							// actualizamos todas las partes implicadas en la
+							// compra
+							if (precioActual >= precioMinimo) {
+								compradorMercancia = request.getSender();
+								getLogger().info("Protocolo_subasta",
+										"Lote " + mercanciaSubastada.toString() + " comprado por "
+												+ request.getSender().getName().toString() + " a " + precioActual
+												+ "€!");
+								synchronized (ingresosSeller) {
+									ingresosSeller.put(vendedorMercancia, precioActual);
+									synchronized (lotesComprados) {
+										if (lotesComprados.get(compradorMercancia) == null)
+											lotesComprados.put(compradorMercancia, new LinkedList<Lot>());
+										lotesComprados.get(compradorMercancia).add(mercanciaSubastada);
+									}
+									// Informar a los fallidos
 									request = myAgent.receive(mt);
-									if (request != null) {
-										ACLMessage rechazar = request.createReply();
-										rechazar.setPerformative(ACLMessage.REFUSE);
-										myAgent.send(rechazar);
+									while (request != null) {
+										if (compradorMercancia != request.getSender()) {
+											ACLMessage rechazar = request.createReply();
+											rechazar.setPerformative(ACLMessage.REFUSE);
+											myAgent.send(rechazar);
+											request = myAgent.receive(mt);
+										}
 									}
 								}
 							}
-						}
-						// El lote subastado ha pasado su precio minimo
-						else {
-							getLogger().info("Protocolo_subasta", "Nadie ha comprado el lote "
-									+ mercanciaSubastada.toString() + ", mercancía descartada");
-							ACLMessage loteDescartado = new ACLMessage(ACLMessage.INFORM);
-							loteDescartado.addReceiver(vendedorMercancia);
-							loteDescartado.setConversationId(Tokens.SUBASTA);
-							// TODO Enviar en un mensaje el lote descartado a su
-							// vendedor para "devolverselo"?
-							myAgent.send(loteDescartado);
-						}
-						synchronized (lotesASubastar) {
-							lotesASubastar.remove(mercanciaSubastada);
+							// El lote subastado ha pasado su precio minimo
+							else {
+								getLogger().info("Protocolo_subasta", "Nadie ha comprado el lote "
+										+ mercanciaSubastada.toString() + ", mercancía descartada");
+								ACLMessage loteDescartado = new ACLMessage(ACLMessage.INFORM);
+								loteDescartado.addReceiver(vendedorMercancia);
+								loteDescartado.setConversationId(Tokens.SUBASTA);
+								// TODO Enviar en un mensaje el lote descartado
+								// a su
+								// vendedor para "devolverselo"?
+								myAgent.send(loteDescartado);
+							}
+							synchronized (lotesASubastar) {
+								lotesASubastar.remove(mercanciaSubastada);
+							}
 						}
 					}
 				}

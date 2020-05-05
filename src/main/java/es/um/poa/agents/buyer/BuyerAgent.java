@@ -176,7 +176,7 @@ public class BuyerAgent extends POAAgent {
 						compras.addAll(mc.getLotes());
 						credito = mc.getCreditoRestante();
 						getLogger().info("Protocolo_retirada_compras", "El agente comprador " + getAgent().getName()
-								+ " ha comprado los lotes" + mc.getLotes().toString());
+								+ " ha recogido los lotes " + mc.getLotes().toString() + "de su cuenta");
 					} catch (UnreadableException e) {
 						// TODO Auto-generated catch block
 						e.printStackTrace();
