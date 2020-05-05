@@ -428,15 +428,13 @@ public class FishMarketAgent extends POAAgent {
 								loteDescartado.addReceiver(vendedorMercancia);
 								loteDescartado.setConversationId(Tokens.SUBASTA);
 								// TODO Enviar en un mensaje el lote descartado
-								// a su
-								// vendedor para "devolverselo"?
+								// a su vendedor para "devolverselo"?
 								myAgent.send(loteDescartado);
-							}
-							synchronized (lotesASubastar) {
-								lotesASubastar.remove(mercanciaSubastada);
 							}
 						}
 					}
+					// Los lotes del vendedor han sido vendidos
+					lotes.remove(vendedorMercancia);
 				}
 			}
 		}
