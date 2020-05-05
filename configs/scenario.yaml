@@ -1,6 +1,6 @@
 !!es.um.poa.scenarios.ScenarioConfig
-name: "EscenarioEjemplo"
-description: "Ejemplo para hacer una configuración YAML"
+name: "EscenarioPOA"
+description: "Ejemplo para hacer una configuracion YAML"
 fishMarket:
   name: "Lonja"
   config: "configs/fishMarket.yaml"
@@ -8,9 +8,9 @@ buyers:
   - name: "Comprador1"
     config: "configs/buyerType1.yaml"
   - name: "Comprador2"
-    config: "configs/buyerType1.yaml"
+    config: "configs/buyerType2.yaml"
 sellers:
   - name: "Vendedor1"
     config: "configs/sellerType1.yaml"
   - name: "Vendedor2"
-    config: "configs/sellerType1.yaml"
+    config: "configs/sellerType2.yaml"
