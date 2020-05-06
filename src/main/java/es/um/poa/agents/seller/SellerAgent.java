@@ -41,7 +41,7 @@ public class SellerAgent extends POAAgent {
 				this.lotes = new LinkedList<Lot>();
 				this.capturas = config.getLots();
 				this.beneficios = 0;
-				this.aceptarPagos = true;
+				this.aceptarPagos = config.isDecision();
 				this.lonjaConfirmaPago = false;
 
 				// Registrar en la lonja
