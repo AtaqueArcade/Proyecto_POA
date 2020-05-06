@@ -183,8 +183,8 @@ public class BuyerAgent extends POAAgent {
 					}
 
 				} else if (response.getPerformative() == ACLMessage.REFUSE) {
-					getLogger().info("Protocolo_retirada_compras", "La lonja ha denegado al Agente comprador "
-							+ getAgent().getName() + " retirar sus compras");
+					// O no se ha llegado a registrar el agente o no tiene
+					// dinero que sacar. Actuar en consecuencia
 				}
 			}
 		}
