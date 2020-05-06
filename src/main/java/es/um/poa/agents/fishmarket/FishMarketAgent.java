@@ -312,18 +312,21 @@ public class FishMarketAgent extends POAAgent {
 			if (request != null) {
 				msg = request.createReply();
 				msg.setPerformative(ACLMessage.REFUSE);
-				if ((request.getPerformative() == ACLMessage.REQUEST) && (buyers.contains(request.getSender()))
-						&& lotesComprados.containsKey(request.getSender())
-						&& (lotesComprados.get(request.getSender()).size() > 0)) {
-					msg.setPerformative(ACLMessage.AGREE);
-					MensajeCompra mc = new MensajeCompra();
-					mc.setLotes(lotesComprados.get(request.getSender()));
-					lotesComprados.put(request.getSender(), new LinkedList<Lot>());
-					try {
-						msg.setContentObject(mc);
-					} catch (IOException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
+				synchronized (lotesComprados) {
+					if ((request.getPerformative() == ACLMessage.REQUEST) && (buyers.contains(request.getSender()))
+							&& lotesComprados.containsKey(request.getSender())
+							&& (lotesComprados.get(request.getSender()).size() > 0)) {
+						msg.setPerformative(ACLMessage.AGREE);
+						MensajeCompra mc = new MensajeCompra();
+						mc.setLotes(lotesComprados.get(request.getSender()));
+						lotesComprados.put(request.getSender(), new LinkedList<Lot>());
+
+						try {
+							msg.setContentObject(mc);
+						} catch (IOException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						}
 					}
 				}
 				myAgent.send(msg);

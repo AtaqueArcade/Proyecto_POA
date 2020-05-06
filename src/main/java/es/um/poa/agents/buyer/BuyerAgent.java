@@ -227,8 +227,6 @@ public class BuyerAgent extends POAAgent {
 					// actuar en consecuencia
 				}
 			}
-
 		}
-
 	}
 }
