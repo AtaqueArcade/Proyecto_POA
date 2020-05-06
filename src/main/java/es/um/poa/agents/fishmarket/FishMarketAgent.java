@@ -47,7 +47,9 @@ public class FishMarketAgent extends POAAgent {
 	private Map<AID, Double> ingresosSeller;
 	private Map<AID, Double> creditoBuyer;
 	private double decaidaDePrecio;
-
+	private int ratioDecaida;
+	private double comisionLonja;
+	private double beneficioLonja;
 	private double precioMinimo;
 	private double precioInicial;
 
@@ -69,6 +71,9 @@ public class FishMarketAgent extends POAAgent {
 				this.precioMinimo = 2.5;
 				this.precioInicial = 10.0;
 				this.decaidaDePrecio = 0.5;
+				this.ratioDecaida = 1000;
+				this.comisionLonja = 0.1; //Equivale al 10%
+				this.beneficioLonja = 0.0;
 				DFAgentDescription dfd = new DFAgentDescription();
 				dfd.setName(getAID());
 				ServiceDescription sd = new ServiceDescription();
@@ -388,7 +393,7 @@ public class FishMarketAgent extends POAAgent {
 									}
 								}
 								try {
-									Thread.sleep(2000);
+									Thread.sleep(ratioDecaida);
 								} catch (InterruptedException e) {
 									// TODO Auto-generated catch block
 									e.printStackTrace();
@@ -405,7 +410,8 @@ public class FishMarketAgent extends POAAgent {
 												+ request.getSender().getName().toString() + " a " + precioActual
 												+ "€!");
 								synchronized (ingresosSeller) {
-									ingresosSeller.put(vendedorMercancia, precioActual);
+									ingresosSeller.put(vendedorMercancia, precioActual*(1-comisionLonja));
+									beneficioLonja += (precioActual*comisionLonja);
 									synchronized (lotesComprados) {
 										if (lotesComprados.get(compradorMercancia) == null)
 											lotesComprados.put(compradorMercancia, new LinkedList<Lot>());

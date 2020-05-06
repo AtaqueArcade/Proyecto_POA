@@ -29,6 +29,9 @@ public class SellerAgent extends POAAgent {
 	private double beneficios;
 	private boolean aceptarPagos;
 	private boolean lonjaConfirmaPago;
+	private int controlReabastecer;
+	private int contadorReabastecer;
+	
 
 	public void setup() {
 		super.setup();
@@ -41,8 +44,10 @@ public class SellerAgent extends POAAgent {
 				this.lotes = new LinkedList<Lot>();
 				this.capturas = config.getLots();
 				this.beneficios = 0;
-				this.aceptarPagos = config.isDecision();
+				this.aceptarPagos = true;
 				this.lonjaConfirmaPago = false;
+				this.controlReabastecer = 1;
+				this.contadorReabastecer = 0;
 
 				// Registrar en la lonja
 				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
@@ -128,8 +133,13 @@ public class SellerAgent extends POAAgent {
 
 		@Override
 		protected void onTick() {
-			// El vendedor a recargado sus lotes
-			lotes.addAll(capturas);
+			if(contadorReabastecer < controlReabastecer) {
+				// El vendedor a recargado sus lotes
+				lotes.addAll(capturas);
+				contadorReabastecer++;
+				getLogger().info("Protocolo_reabastecer", contadorReabastecer + " " + controlReabastecer );
+				
+			}			
 		}
 	}
 
@@ -147,6 +157,7 @@ public class SellerAgent extends POAAgent {
 			if (lotes.size() > 0) {
 				lotesAVender = new LinkedList<Lot>();
 				lotesAVender.addAll(lotes);
+				lotes.removeAll(lotesAVender);
 				request = new ACLMessage(ACLMessage.REQUEST);
 				request.addReceiver(lonjaAgent);
 				request.setConversationId(Tokens.LOTES);
@@ -164,7 +175,7 @@ public class SellerAgent extends POAAgent {
 				if (response != null) {
 					if (response.getPerformative() == ACLMessage.AGREE) {
 						// El vendedor ha vaciado sus lotes
-						lotes.removeAll(lotesAVender);
+						// Actuar en consecuencia
 					} else if (response.getPerformative() == ACLMessage.REFUSE) {
 						getLogger().info("Protocolo_deposito",
 								"El vendedor " + getAgent().getName() + " ha sido rechazado por la lonja");
@@ -212,7 +223,7 @@ public class SellerAgent extends POAAgent {
 						e.printStackTrace();
 					}
 				} else if (response.getPerformative() == ACLMessage.FAILURE) {
-					getLogger().info("Protocolo_cobro_propio",
+					getLogger().info("Protocolo_cobro_respuesta",
 							"Agente " + getAgent().getName() + " no ha podido obtener sus beneficios");
 				}
 			}

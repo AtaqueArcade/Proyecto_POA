@@ -34,7 +34,7 @@ public class BuyerAgent extends POAAgent {
 	private static final long serialVersionUID = 1L;
 	private double credito;
 	private List<Lot> compras;
-	private Map<String, Entry<Float, Double>> objetivos;
+	private Map<String, Entry<Float, Double>> objetivos; //Pescao, peso, precio
 
 	public void setup() {
 		super.setup();
