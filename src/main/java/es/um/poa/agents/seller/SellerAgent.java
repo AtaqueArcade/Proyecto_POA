@@ -44,10 +44,10 @@ public class SellerAgent extends POAAgent {
 				this.lotes = new LinkedList<Lot>();
 				this.capturas = config.getLots();
 				this.beneficios = 0;
-				this.aceptarPagos = true;
+				this.aceptarPagos = config.isDecision();
 				this.lonjaConfirmaPago = false;
-				this.controlReabastecer = 1;
-				this.contadorReabastecer = 0;
+				this.controlReabastecer = config.getControlReabastecer();
+				this.contadorReabastecer = config.getContadorReabastecer();
 
 				// Registrar en la lonja
 				ACLMessage request = new ACLMessage(ACLMessage.REQUEST);
@@ -63,10 +63,10 @@ public class SellerAgent extends POAAgent {
 				addBehaviour(new Protocolo_registro_vendedor(this, request));
 
 				// Vuelve a conseguir pescado periódicamente
-				addBehaviour(new Protocolo_reabastecer(this, 3000));
+				addBehaviour(new Protocolo_reabastecer(this, config.getFrecuenciaReabastecer()));
 
 				// Depositar las mercancías en la lonja periódicamente
-				addBehaviour(new Protocolo_deposito(this, 6000));
+				addBehaviour(new Protocolo_deposito(this, config.getFrecuenciaDeposito()));
 
 				// Responder a las proposiciones de la lonja de retirar el
 				// dinero
@@ -86,7 +86,7 @@ public class SellerAgent extends POAAgent {
 				doDelete();
 			}
 		} else {
-			getLogger().info("ERROR", "Requiere fichero de cofiguraciÃ³n.");
+			getLogger().info("ERROR", "Requiere fichero de cofiguracion.");
 			doDelete();
 		}
 	}
@@ -136,9 +136,7 @@ public class SellerAgent extends POAAgent {
 			if(contadorReabastecer < controlReabastecer) {
 				// El vendedor a recargado sus lotes
 				lotes.addAll(capturas);
-				contadorReabastecer++;
-				getLogger().info("Protocolo_reabastecer", contadorReabastecer + " " + controlReabastecer );
-				
+				contadorReabastecer++;				
 			}			
 		}
 	}

@@ -1,2 +1,7 @@
 !!es.um.poa.agents.fishmarket.FishMarketAgentConfig
 numberOfLanes: 1
+precioInicial: 10.0
+precioMinimo: 2.5
+decaidaDePrecio: 0.5
+ratioDecaida: 1000
+comisionLonja: 0.1

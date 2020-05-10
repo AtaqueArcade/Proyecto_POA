@@ -68,11 +68,11 @@ public class FishMarketAgent extends POAAgent {
 				this.ingresosSeller = new HashMap<AID, Double>();
 				this.creditoBuyer = new HashMap<AID, Double>();
 				// TODO Poner en base al lote? Declarar dentro como parámetro?
-				this.precioMinimo = 2.5;
-				this.precioInicial = 10.0;
-				this.decaidaDePrecio = 0.5;
-				this.ratioDecaida = 1000;
-				this.comisionLonja = 0.1; //Equivale al 10%
+				this.precioMinimo = config.getPrecioMinimo();
+				this.precioInicial = config.getPrecioInicial();
+				this.decaidaDePrecio = config.getDecaidaDePrecio();
+				this.ratioDecaida = config.getRatioDecaida();
+				this.comisionLonja = config.getComisionLonja(); //Establecido al 10%
 				this.beneficioLonja = 0.0;
 				DFAgentDescription dfd = new DFAgentDescription();
 				dfd.setName(getAID());

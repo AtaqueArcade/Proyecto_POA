@@ -1,5 +1,5 @@
 !!es.um.poa.scenarios.ScenarioConfig
-name: "EscenarioEjemplo"
+name: "Escenario_POA_Final"
 description: "Ejemplo para hacer una configuracion YAML"
 fishMarket:
   name: "Lonja"
