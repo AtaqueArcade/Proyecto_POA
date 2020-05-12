@@ -1,2 +1,9 @@
 !!es.um.poa.agents.buyer.BuyerAgentConfig
 budget: 1000.0
+objetivos:
+ - fish: "sardina"
+   kilos: 10.00
+   precio: 5.0
+ - fish: "boqueron"
+   kilos: 6.00
+   precio: 8.0 

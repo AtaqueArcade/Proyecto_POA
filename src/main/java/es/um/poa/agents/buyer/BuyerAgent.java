@@ -42,10 +42,12 @@ public class BuyerAgent extends POAAgent {
 		if (args != null && args.length == 1) {
 			String configFile = (String) args[0];
 			BuyerAgentConfig config = initAgentFromConfigFile(configFile);
+			objetivos = new HashMap<String, Entry<Float, Double>>();
 			if (config != null) {
-
-				objetivos = new HashMap<String, Entry<Float, Double>>();
-				objetivos.put("sardina", new SimpleEntry<Float, Double>((float) 10.00, 5.0));
+				
+				for (Target t : config.getObjetivos()) {
+					objetivos.put(t.getFish(), new SimpleEntry<Float, Double>((float) t.getKilos(), t.getPrecio()));
+				}
 
 				this.credito = config.getBudget();
 				compras = new LinkedList<Lot>();
