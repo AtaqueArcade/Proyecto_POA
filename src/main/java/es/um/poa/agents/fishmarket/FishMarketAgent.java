@@ -112,7 +112,7 @@ public class FishMarketAgent extends POAAgent {
 
 			}
 		} else {
-			this.getLogger().info("ERROR", "Requiere fichero de cofiguraciÃ³n.");
+			this.getLogger().info("ERROR", "Requiere fichero de cofiguracion.");
 			doDelete();
 		}
 	}
@@ -405,13 +405,13 @@ public class FishMarketAgent extends POAAgent {
 							// compra
 							if (precioActual >= precioMinimo + decaidaDePrecio) {
 								compradorMercancia = request.getSender();
-								getLogger().info("Protocolo_subasta",
-										"Lote " + mercanciaSubastada.toString() + " comprado por "
-												+ request.getSender().getName().toString() + " a " + precioActual
-												+ "€!");
 								synchronized (ingresosSeller) {
 									ingresosSeller.put(vendedorMercancia, precioActual*(1-comisionLonja));
 									beneficioLonja += (precioActual*comisionLonja);
+									getLogger().info("Protocolo_subasta",
+											"Lote " + mercanciaSubastada.toString() + " comprado por "
+													+ request.getSender().getName().toString() + " a " + precioActual
+													+ "€!\n" + "La lonja lleva un beneficio acumulado de " + beneficioLonja + "€");
 									synchronized (lotesComprados) {
 										if (lotesComprados.get(compradorMercancia) == null)
 											lotesComprados.put(compradorMercancia, new LinkedList<Lot>());
@@ -432,7 +432,7 @@ public class FishMarketAgent extends POAAgent {
 							// El lote subastado ha pasado su precio minimo
 							else {
 								getLogger().info("Protocolo_subasta", "Nadie ha comprado el lote "
-										+ mercanciaSubastada.toString() + ", mercancía descartada");
+										+ mercanciaSubastada.toString() + ", mercancia descartada");
 								ACLMessage loteDescartado = new ACLMessage(ACLMessage.INFORM);
 								loteDescartado.addReceiver(vendedorMercancia);
 								loteDescartado.setConversationId(Tokens.SUBASTA);
