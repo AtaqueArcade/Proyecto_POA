@@ -23,6 +23,10 @@ import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.OneShotBehaviour;
 import jade.core.behaviours.TickerBehaviour;
+import jade.domain.DFService;
+import jade.domain.FIPAException;
+import jade.domain.FIPAAgentManagement.DFAgentDescription;
+import jade.domain.FIPAAgentManagement.ServiceDescription;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 import jade.lang.acl.UnreadableException;
@@ -43,7 +47,7 @@ public class BuyerAgent extends POAAgent {
 	 * AID de la Lonja, lo usaremos como receptor de muchos de los mensajes que se
 	 * envían
 	 */
-	private AID lonjaAgent = new AID("Lonja", AID.ISLOCALNAME);
+	private AID lonjaAgent;
 
 	/**
 	 * La clase es serializable, por tanto debe tener un serialVersionUID
@@ -78,6 +82,25 @@ public class BuyerAgent extends POAAgent {
 			BuyerAgentConfig config = initAgentFromConfigFile(configFile);
 			objetivos = new HashMap<String, Entry<Float, Double>>();
 			if (config != null) {
+				//Buscar la lonja en el DFA
+				DFAgentDescription tm = new DFAgentDescription();
+				ServiceDescription sd = new ServiceDescription();
+				sd.setType("Lonja");
+				tm.addServices(sd);
+				DFAgentDescription[] result;
+				try {
+					this.getLogger().info("INFO", this.getName() + " buscando la lonja");
+					do {
+						Thread.sleep(1000);
+						result = DFService.search(this, tm);
+					}while (result.length <= 0);
+					lonjaAgent = result[0].getName();
+					this.getLogger().info("INFO", this.getName() + " encontro la Lonja");
+				} catch (FIPAException fe) {
+					fe.printStackTrace();
+				} catch (InterruptedException e) {
+					e.printStackTrace();
+				}
 
 				for (Target t : config.getObjetivos()) {
 					objetivos.put(t.getFish(), new SimpleEntry<Float, Double>((float) t.getKilos(), t.getPrecio()));
