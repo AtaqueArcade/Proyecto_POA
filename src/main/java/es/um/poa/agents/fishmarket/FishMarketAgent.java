@@ -282,12 +282,12 @@ public class FishMarketAgent extends POAAgent {
 		 * La clase es serializable, por tanto debe tener un serialVersionUID
 		 */
 		private static final long serialVersionUID = 1L;
-		
+
 		/**
 		 * Plantilla que forma el mensaje a enviar
 		 */
 		private MessageTemplate mt;
-		
+
 		/**
 		 * Mensaje a enviar
 		 */
@@ -332,17 +332,47 @@ public class FishMarketAgent extends POAAgent {
 		}
 	}
 
+	/**
+	 * Clase que controla el comportamiento del agente lonja a la hora de pagar a
+	 * los vendedores los lotes que se han subastado con exito
+	 */
 	private class Protocolo_cobro extends TickerBehaviour {
+
+		// -------------
+		// Atributos
+		// -------------
+
+		/**
+		 * La clase es serializable, por tanto debe tener un serialVersionUID
+		 */
 		private static final long serialVersionUID = 1L;
+
+		/**
+		 * Conjunto de vendedores que han rechazado el cobro
+		 */
 		private Set<AID> sellers_to_avoid = new HashSet<AID>();
+
+		/**
+		 * Plantilla que forma el mensaje a enviar
+		 */
 		private MessageTemplate mt;
+
+		/**
+		 * Mensaje a enviar
+		 */
 		private ACLMessage msg;
 
+		/**
+		 * @param a      Agente que manda el mensaje
+		 * @param period Frecuencia con la que el comportamiento es ejecutado
+		 * @param mt     Plantilla que sigue el mensaje que sera enviado
+		 */
 		public Protocolo_cobro(Agent a, long period, MessageTemplate mt) {
 			super(a, period);
 			this.mt = mt;
 		}
 
+		@Override
 		public void onTick() {
 			msg = new ACLMessage(ACLMessage.INFORM);
 			for (AID seller : sellers) {
@@ -401,11 +431,34 @@ public class FishMarketAgent extends POAAgent {
 		}
 	}
 
+	/**
+	 * Clase que controla el comportamiento del agente lonja a la hora de controlar
+	 * la apertura de una linea de credito por parte de un agente comprador
+	 */
 	private class Protocolo_apertura_credito_respuesta extends CyclicBehaviour {
+
+		// -------------
+		// Atributos
+		// -------------
+
+		/**
+		 * La clase es serializable, por tanto debe tener un serialVersionUID
+		 */
 		private static final long serialVersionUID = 1L;
+
+		/**
+		 * Plantilla que forma el mensaje a enviar
+		 */
 		private MessageTemplate mt;
+
+		/**
+		 * Mensaje a enviar
+		 */
 		private ACLMessage msg;
 
+		/**
+		 * @param mt Plantilla que serguirá el mensaje que se envie como respuesta
+		 */
 		public Protocolo_apertura_credito_respuesta(MessageTemplate mt) {
 			this.mt = mt;
 		}
@@ -430,12 +483,34 @@ public class FishMarketAgent extends POAAgent {
 		}
 	}
 
+	/**
+	 * Clase que controla el comportamiento del agente lonja a la hora de dar a los
+	 * agentes compradores los distintos lotes que han ganado pujando en la subasta
+	 */
 	private class Protocolo_retirada_compras_respuesta extends CyclicBehaviour {
 
+		// -------------
+		// Atributos
+		// -------------
+
+		/**
+		 * La clase es serializable, por tanto debe tener un serialVersionUID
+		 */
 		private static final long serialVersionUID = 1L;
+
+		/**
+		 * Plantilla que forma el mensaje a enviar
+		 */
 		private MessageTemplate mt;
+
+		/**
+		 * Mensaje a enviar
+		 */
 		private ACLMessage msg;
 
+		/**
+		 * @param mt Plantilla que serguirá el mensaje que se envie como respuesta
+		 */
 		public Protocolo_retirada_compras_respuesta(MessageTemplate mt) {
 			this.mt = mt;
 		}
@@ -468,17 +543,63 @@ public class FishMarketAgent extends POAAgent {
 		}
 	}
 
+	/**
+	 * Clase que controla el comportamiento del agente lonja a la hora de subastar
+	 * los lotes que tiene a disposicion
+	 */
 	private class Protocolo_subasta extends CyclicBehaviour {
 
+		// -------------
+		// Atributos
+		// -------------
+
+		/**
+		 * La clase es serializable, por tanto debe tener un serialVersionUID
+		 */
 		private static final long serialVersionUID = 1L;
+
+		/**
+		 * Plantilla que forma el mensaje a enviar
+		 */
 		private MessageTemplate mt;
+
+		/**
+		 * Mensaje a enviar
+		 */
 		private ACLMessage msg;
+
+		/**
+		 * AID del Agente Vendedor que esta vendiendo uno de sus lotes en la subasta
+		 */
 		private AID vendedorMercancia;
+
+		/**
+		 * AID del Agente Comprador que ha ganado la puja de un lote
+		 */
 		private AID compradorMercancia;
+
+		/**
+		 * Precio minimo que tendra la subasta de un lote, si disminuye de ese precio el
+		 * lote sera descartado
+		 */
 		private double precioMinimo;
+
+		/**
+		 * Precio inicial que tendra el lote al iniciar una subasta
+		 */
 		private double precioInicial;
+
+		/**
+		 * Precio que tiene el lote en el momento en el que se esta subastando
+		 */
 		private double precioActual;
 
+		/**
+		 * @param precioMinimo  Precio minimo que tendra la subasta de un lote, si
+		 *                      disminuye de ese precio el lote sera descartado
+		 * @param precioInicial Precio inicial que tendra el lote al iniciar una subasta
+		 * @param mt            Plantilla que seguiran los mensajes que seran enviados
+		 */
 		public Protocolo_subasta(double precioMinimo, double precioInicial, MessageTemplate mt) {
 			this.mt = mt;
 			this.precioMinimo = precioMinimo;
