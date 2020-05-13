@@ -118,7 +118,7 @@ public class SellerAgent extends POAAgent {
 					e.printStackTrace();
 				}
 				
-				this.lotes = new LinkedList<Lot>();
+				this.lotes = config.getLots();
 				this.capturas = config.getLots();
 				this.beneficios = 0;
 				this.aceptarPagos = config.isDecision();
@@ -248,9 +248,12 @@ public class SellerAgent extends POAAgent {
 		@Override
 		protected void onTick() {
 			if (contadorReabastecer < controlReabastecer) {
-				// El vendedor a recargado sus lotes
-				lotes.addAll(capturas);
-				contadorReabastecer++;
+				synchronized (lotes) {
+					System.err.println("AQUIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII");
+					// El vendedor a recargado sus lotes
+					lotes.addAll(capturas);
+					contadorReabastecer++;
+				}
 			}
 		}
 	}
@@ -293,8 +296,10 @@ public class SellerAgent extends POAAgent {
 		public void onTick() {
 			if (lotes.size() > 0) {
 				lotesAVender = new LinkedList<Lot>();
-				lotesAVender.addAll(lotes);
-				lotes.removeAll(lotesAVender);
+				synchronized (lotes) {
+					lotesAVender.addAll(lotes);
+					lotes.removeAll(lotesAVender);
+				}
 				request = new ACLMessage(ACLMessage.REQUEST);
 				request.addReceiver(lonjaAgent);
 				request.setConversationId(Tokens.LOTES);
