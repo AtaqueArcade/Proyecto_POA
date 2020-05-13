@@ -1,0 +1,9 @@
+!!es.um.poa.agents.buyer.BuyerAgentConfig
+budget: 1000.0
+objetivos:
+ - fish: "dorada"
+   kilos: 8.00
+   precio: 15.0
+ - fish: "boqueron"
+   kilos: 6.00
+   precio: 5.0

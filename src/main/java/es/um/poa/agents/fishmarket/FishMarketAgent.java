@@ -653,7 +653,7 @@ public class FishMarketAgent extends POAAgent {
 							// El mensaje de alguien interesado ha llegado,
 							// actualizamos todas las partes implicadas en la
 							// compra
-							if (precioActual >= precioMinimo + decaidaDePrecio) {
+							if (request != null) {
 								compradorMercancia = request.getSender();
 								synchronized (creditoBuyer) {
 									creditoBuyer.put(compradorMercancia,

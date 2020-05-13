@@ -9,3 +9,8 @@ controlReabastecer: 2
 contadorReabastecer: 0
 frecuenciaDeposito: 6000
 frecuenciaReabastecer: 3000
+capturas:
+  - kg: 8.0
+    type: "dorada"
+  - kg: 6.0
+    type: "boqueron"

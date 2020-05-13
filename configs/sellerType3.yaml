@@ -11,3 +11,10 @@ controlReabastecer: 2
 contadorReabastecer: 0
 frecuenciaDeposito: 6000
 frecuenciaReabastecer: 3000
+capturas:
+  - kg: 5.0
+    type: "sardina"
+  - kg: 3.0
+    type: "pulpo"
+  - kg: 7.0
+    type: "lenguado"

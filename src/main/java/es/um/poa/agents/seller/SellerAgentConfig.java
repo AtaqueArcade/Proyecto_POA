@@ -153,12 +153,17 @@ public class SellerAgentConfig {
 		this.frecuenciaReabastecer = frecuenciaReabastecer;
 	}
 
+	/**
+	 * @return Los lotes que se reabastecen
+	 */
 	public List<Lot> getCapturas() {
 		return capturas;
 	}
 
+	/**
+	 * @param capturas Los lotes que fijamos para reabastecer al vendedor
+	 */
 	public void setCapturas(List<Lot> capturas) {
 		this.capturas = capturas;
 	}
-
 }
