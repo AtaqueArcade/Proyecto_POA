@@ -1,0 +1,18 @@
+!!es.um.poa.agents.buyer.BuyerAgentConfig
+budget: 100.0
+objetivos:
+ - fish: "sardina"
+   kilos: 5.00
+   precio: 10.0
+ - fish: "pulpo"
+   kilos: 3.00
+   precio: 25.0
+ - fish: "lenguado"
+   kilos: 7.00
+   precio: 20.0
+ - fish: "dorada"
+   kilos: 8.00
+   precio: 15.0
+ - fish: "boqueron"
+   kilos: 6.00
+   precio: 5.0

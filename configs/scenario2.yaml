@@ -1,0 +1,14 @@
+!!es.um.poa.scenarios.ScenarioConfig
+name: "Escenario_POA_Final2"
+description: "Ejemplo para hacer una configuracion YAML"
+fishMarket:
+  name: "Lonja"
+  config: "configs/fishMarket.yaml"
+buyers:
+  - name: "Comprador1"
+    config: "configs/buyerType3.yaml"
+sellers:
+  - name: "Vendedor1"
+    config: "configs/sellerType2.yaml"
+  - name: "Vendedor2"
+    config: "configs/sellerType3.yaml"
