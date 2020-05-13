@@ -5,7 +5,7 @@ lots:
   - kg: 6.0
     type: "boqueron"
 decision: true
-controlReabastecer: 1
+controlReabastecer: 2
 contadorReabastecer: 0
 frecuenciaDeposito: 6000
 frecuenciaReabastecer: 3000

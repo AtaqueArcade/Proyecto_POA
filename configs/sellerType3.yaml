@@ -7,7 +7,7 @@ lots:
   - kg: 7.0
     type: "lenguado"
 decision: true
-controlReabastecer: 1
+controlReabastecer: 2
 contadorReabastecer: 0
 frecuenciaDeposito: 6000
-frecuenciaReabastecer: 10
+frecuenciaReabastecer: 3000

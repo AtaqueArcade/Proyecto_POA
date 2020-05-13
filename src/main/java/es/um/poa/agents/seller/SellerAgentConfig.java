@@ -18,14 +18,15 @@ public class SellerAgentConfig {
 	 * Lotes que ofrece el vendedor a la lonja
 	 */
 	private List<Lot> lots;
+
 	/**
 	 * Lotes que repondrá el vendedor
 	 */
 	private List<Lot> capturas;
 
 	/**
-	 * Variable que servira para saber si el vendedor cobra cuando la lonja se
-	 * lo indica o si intenta cobrar cuando el quiere
+	 * Variable que servira para saber si el vendedor cobra cuando la lonja se lo
+	 * indica o si intenta cobrar cuando el quiere
 	 */
 	private boolean decision;
 
@@ -66,26 +67,24 @@ public class SellerAgentConfig {
 	}
 
 	/**
-	 * @param lots
-	 *            Lista de lotes que queremos fijar como mercancia del vendedor
+	 * @param lots Lista de lotes que queremos fijar como mercancia del vendedor
 	 */
 	public void setLots(List<Lot> lots) {
 		this.lots = lots;
 	}
 
 	/**
-	 * @return Variable que indica el tipo de decision que tomara el agente
-	 *         vendedor a la hora de recibir los pagos por sus lotes ya vendidos
+	 * @return Variable que indica el tipo de decision que tomara el agente vendedor
+	 *         a la hora de recibir los pagos por sus lotes ya vendidos
 	 */
 	public boolean isDecision() {
 		return decision;
 	}
 
 	/**
-	 * @param decision
-	 *            Variable que queremos fijar para decidir el comportamiento del
-	 *            agente vendedor de cara a recibir los pagos de sus lotes ya
-	 *            vendidos
+	 * @param decision Variable que queremos fijar para decidir el comportamiento
+	 *                 del agente vendedor de cara a recibir los pagos de sus lotes
+	 *                 ya vendidos
 	 */
 	public void setDecision(boolean decision) {
 		this.decision = decision;
@@ -100,9 +99,8 @@ public class SellerAgentConfig {
 	}
 
 	/**
-	 * @param controlReabastecer
-	 *            Variable que queremos fijar como numero de veces que el agente
-	 *            vendedor reabastecera su mercancia
+	 * @param controlReabastecer Variable que queremos fijar como numero de veces
+	 *                           que el agente vendedor reabastecera su mercancia
 	 */
 	public void setControlReabastecer(int controlReabastecer) {
 		this.controlReabastecer = controlReabastecer;
@@ -116,26 +114,24 @@ public class SellerAgentConfig {
 	}
 
 	/**
-	 * @param contadorReabastecer
-	 *            Variable que queremos fijar como numero de veces que el
-	 *            vendedor ha reabastecido ya su mercancia
+	 * @param contadorReabastecer Variable que queremos fijar como numero de veces
+	 *                            que el vendedor ha reabastecido ya su mercancia
 	 */
 	public void setContadorReabastecer(int contadorReabastecer) {
 		this.contadorReabastecer = contadorReabastecer;
 	}
 
 	/**
-	 * @return Frecuencia con la que la mercancia del agente vendedor es
-	 *         depositada en la lonja
+	 * @return Frecuencia con la que la mercancia del agente vendedor es depositada
+	 *         en la lonja
 	 */
 	public int getFrecuenciaDeposito() {
 		return frecuenciaDeposito;
 	}
 
 	/**
-	 * @param frecuenciaDeposito
-	 *            Frecuencia que queremos fijar para que el agente vendedor
-	 *            deposite su mercancia en la lonja
+	 * @param frecuenciaDeposito Frecuencia que queremos fijar para que el agente
+	 *                           vendedor deposite su mercancia en la lonja
 	 */
 	public void setFrecuenciaDeposito(int frecuenciaDeposito) {
 		this.frecuenciaDeposito = frecuenciaDeposito;
@@ -150,9 +146,8 @@ public class SellerAgentConfig {
 	}
 
 	/**
-	 * @param frecuenciaReabastecer
-	 *            Frecuencia que queremos fijar para que el agente vendedor
-	 *            reabastezca su mercancia
+	 * @param frecuenciaReabastecer Frecuencia que queremos fijar para que el agente
+	 *                              vendedor reabastezca su mercancia
 	 */
 	public void setFrecuenciaReabastecer(int frecuenciaReabastecer) {
 		this.frecuenciaReabastecer = frecuenciaReabastecer;
