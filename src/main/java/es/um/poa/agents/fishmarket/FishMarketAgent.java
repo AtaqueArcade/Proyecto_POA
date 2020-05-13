@@ -37,23 +37,93 @@ import jade.lang.acl.MessageTemplate;
 import jade.lang.acl.UnreadableException;
 import jade.proto.AchieveREResponder;
 
+/**
+ * Clase que representa el agente de la Lonja
+ * 
+ * @author Daniel Ibañez Molero y Juan Jose Lopez Martinez
+ */
 public class FishMarketAgent extends POAAgent {
 
+	// -------------
+	// Atributos
+	// -------------
+
+	/**
+	 * La clase es serializable, por tanto debe tener un serialVersionUID
+	 */
 	private static final long serialVersionUID = 1L;
+
+	/**
+	 * Conjunto de vendedores registrados en la lonja
+	 */
 	private Set<AID> sellers;
+
+	/**
+	 * Conjunto de compradores registrados en la lonja
+	 */
 	private Set<AID> buyers;
+
+	/**
+	 * Lista de Lotes que tiene la lonja de cada vendedor para ser subastados
+	 */
 	private Map<AID, List<Lot>> lotes;
+
+	/**
+	 * Lista de Lotes comprados por algun agente comprador en la subasta
+	 */
 	private Map<AID, List<Lot>> lotesComprados;
+
+	/**
+	 * Ingresos que tiene cada agente vendedor
+	 */
 	private Map<AID, Double> ingresosSeller;
+
+	/**
+	 * Mapa para saber que agentes vendedores han sido notificados a la hora de
+	 * recibir un pago
+	 */
 	private Map<AID, Boolean> notificacionesSeller;
+
+	/**
+	 * Credito que tiene a disposicion cada agente comprador
+	 */
 	private Map<AID, Double> creditoBuyer;
+
+	/**
+	 * Cantidad de dinero que es disminuido en cada interaccion del protocolo
+	 * subasta
+	 */
 	private double decaidaDePrecio;
+
+	/**
+	 * Frecuencia con la que el precio de un lote va disminuyendo en la subasta
+	 */
 	private int ratioDecaida;
+
+	/**
+	 * Comision que se lleva la lonja tras una venta
+	 */
 	private double comisionLonja;
+
+	/**
+	 * Cantidad de dinero que se ha llevado la lonja como beneficio de la subasta
+	 */
 	private double beneficioLonja;
+
+	/**
+	 * Precio minimo que podría tener un lote en la subasta, si disminuye por debajo
+	 * de este precio el lote es descartado
+	 */
 	private double precioMinimo;
+
+	/**
+	 * Precio inicial que tendrá un lote en la subasta
+	 */
 	private double precioInicial;
 
+	/**
+	 * En esta funcion se inicializa el agente y se añaden todos sus comportamientos
+	 */
 	public void setup() {
 		super.setup();
 		Object[] args = getArguments();
@@ -119,6 +189,10 @@ public class FishMarketAgent extends POAAgent {
 		}
 	}
 
+	/**
+	 * @param fileName Archivo que contiene la configuración del agente
+	 * @return Configuracion tras ser parseada
+	 */
 	private FishMarketAgentConfig initAgentFromConfigFile(String fileName) {
 		FishMarketAgentConfig config = null;
 		try {
@@ -133,10 +207,30 @@ public class FishMarketAgent extends POAAgent {
 		return config;
 	}
 
+	/**
+	 * Clase que controla el comportamiento del agente lonja a la hora de registrar
+	 * a los agentes vendedor y comprador en su mercado
+	 */
 	private class Protocolo_registro_respuesta extends AchieveREResponder {
+
+		// -------------
+		// Atributos
+		// -------------
+
+		/**
+		 * La clase es serializable, por tanto debe tener un serialVersionUID
+		 */
 		private static final long serialVersionUID = 1L;
+
+		/**
+		 * Creamos un mensaje de tipo registro
+		 */
 		MensajeRegistro mr;
 
+		/**
+		 * @param a  Agente que manda el mensaje
+		 * @param mt Plantilla que sigue el mensaje de respuesta que sera enviado
+		 */
 		public Protocolo_registro_respuesta(Agent a, MessageTemplate mt) {
 			super(a, mt);
 		}
@@ -174,11 +268,35 @@ public class FishMarketAgent extends POAAgent {
 		}
 	}
 
+	/**
+	 * Clase que controla el comportamiento del agente lonja a la hora de contestar
+	 * a un vendedor tras este depositarle sus lotes
+	 */
 	private class Protocolo_deposito_respuesta extends CyclicBehaviour {
+
+		// -------------
+		// Atributos
+		// -------------
+
+		/**
+		 * La clase es serializable, por tanto debe tener un serialVersionUID
+		 */
 		private static final long serialVersionUID = 1L;
+		
+		/**
+		 * Plantilla que forma el mensaje a enviar
+		 */
 		private MessageTemplate mt;
+		
+		/**
+		 * Mensaje a enviar
+		 */
 		private ACLMessage msg;
 
+		/**
+		 * @param a  Agente que manda el mensaje
+		 * @param mt Plantilla que sigue el mensaje de respuesta que sera enviado
+		 */
 		public Protocolo_deposito_respuesta(Agent a, MessageTemplate mt) {
 			super(a);
 			this.mt = mt;

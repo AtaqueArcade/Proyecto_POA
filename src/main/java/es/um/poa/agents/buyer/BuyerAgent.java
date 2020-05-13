@@ -311,6 +311,9 @@ public class BuyerAgent extends POAAgent {
 		 */
 		private ACLMessage msg;
 
+		/**
+		 * @param mt Plantilla que sera usada para formar el mensaje que posteriormente se envia
+		 */
 		public Protocolo_subasta_respuesta(MessageTemplate mt) {
 			this.mt = mt;
 		}
