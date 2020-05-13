@@ -37,8 +37,8 @@ public class SellerAgent extends POAAgent {
 	// -------------
 
 	/**
-	 * AID de la Lonja, lo usaremos como receptor de muchos de los mensajes que se
-	 * envían
+	 * AID de la Lonja, lo usaremos como receptor de muchos de los mensajes que
+	 * se envían
 	 */
 	private AID lonjaAgent;
 
@@ -58,21 +58,21 @@ public class SellerAgent extends POAAgent {
 	private List<Lot> capturas;
 
 	/**
-	 * Cantidad de dinero que el agente vendedor recibe como beneficio tras la venta
-	 * de sus lotes
+	 * Cantidad de dinero que el agente vendedor recibe como beneficio tras la
+	 * venta de sus lotes
 	 */
 	private double beneficios;
 
 	/**
 	 * Decision que toma el agente vendedor, si es true acepta los pagos que la
-	 * lonja le notifique en cuanto tenga algun beneficio. En caso de ser false el
-	 * agente vendedor sera el que notifique a la lonja cuando quiere cobrar
+	 * lonja le notifique en cuanto tenga algun beneficio. En caso de ser false
+	 * el agente vendedor sera el que notifique a la lonja cuando quiere cobrar
 	 */
 	private boolean aceptarPagos;
 
 	/**
-	 * Variable booleana para comprobar si la lonja a avisado ya al vendedor de que
-	 * puede retirar sus beneficios
+	 * Variable booleana para comprobar si la lonja a avisado ya al vendedor de
+	 * que puede retirar sus beneficios
 	 */
 	private boolean lonjaConfirmaPago;
 
@@ -88,7 +88,8 @@ public class SellerAgent extends POAAgent {
 	private int contadorReabastecer;
 
 	/**
-	 * En esta funcion se inicializa el agente y se añaden todos sus comportamientos
+	 * En esta funcion se inicializa el agente y se añaden todos sus
+	 * comportamientos
 	 */
 	public void setup() {
 		super.setup();
@@ -98,7 +99,7 @@ public class SellerAgent extends POAAgent {
 			String configFile = (String) args[0];
 			SellerAgentConfig config = initAgentFromConfigFile(configFile);
 			if (config != null) {
-				//Buscar la lonja en el DFA
+				// Buscar la lonja en el DFA
 				DFAgentDescription tm = new DFAgentDescription();
 				ServiceDescription sd = new ServiceDescription();
 				sd.setType("Lonja");
@@ -109,7 +110,7 @@ public class SellerAgent extends POAAgent {
 					do {
 						Thread.sleep(1000);
 						result = DFService.search(this, tm);
-					}while (result.length <= 0);
+					} while (result.length <= 0);
 					lonjaAgent = result[0].getName();
 					this.getLogger().info("INFO", this.getName() + " encontro la Lonja");
 				} catch (FIPAException fe) {
@@ -117,9 +118,9 @@ public class SellerAgent extends POAAgent {
 				} catch (InterruptedException e) {
 					e.printStackTrace();
 				}
-				
+
 				this.lotes = config.getLots();
-				this.capturas = config.getLots();
+				this.capturas = config.getCapturas();
 				this.beneficios = 0;
 				this.aceptarPagos = config.isDecision();
 				this.lonjaConfirmaPago = false;
@@ -169,7 +170,8 @@ public class SellerAgent extends POAAgent {
 	}
 
 	/**
-	 * @param fileName Archivo que contiene la configuración del agente
+	 * @param fileName
+	 *            Archivo que contiene la configuración del agente
 	 * @return Configuracion tras ser parseada
 	 */
 	private SellerAgentConfig initAgentFromConfigFile(String fileName) {
@@ -202,8 +204,10 @@ public class SellerAgent extends POAAgent {
 		private static final long serialVersionUID = 1L;
 
 		/**
-		 * @param a   Agente que manda el mensaje
-		 * @param msg Mensaje de registro mandado por el agente
+		 * @param a
+		 *            Agente que manda el mensaje
+		 * @param msg
+		 *            Mensaje de registro mandado por el agente
 		 */
 		public Protocolo_registro_vendedor(Agent a, ACLMessage msg) {
 			super(a, msg);
@@ -237,9 +241,11 @@ public class SellerAgent extends POAAgent {
 		private static final long serialVersionUID = 1L;
 
 		/**
-		 * @param a      Agente vendedor
-		 * @param period Frecuencia con la que sera ejecutado este comportamiento
-		 *               continuamente
+		 * @param a
+		 *            Agente vendedor
+		 * @param period
+		 *            Frecuencia con la que sera ejecutado este comportamiento
+		 *            continuamente
 		 */
 		public Protocolo_reabastecer(Agent a, long period) {
 			super(a, period);
@@ -249,8 +255,7 @@ public class SellerAgent extends POAAgent {
 		protected void onTick() {
 			if (contadorReabastecer < controlReabastecer) {
 				synchronized (lotes) {
-					System.err.println("AQUIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII");
-					// El vendedor a recargado sus lotes
+					// El vendedor ha recargado sus lotes
 					lotes.addAll(capturas);
 					contadorReabastecer++;
 				}
@@ -278,15 +283,17 @@ public class SellerAgent extends POAAgent {
 		private ACLMessage request;
 
 		/**
-		 * Lista que contiene los lotes que el vendedor le da a la lonja para que esta
-		 * los venda
+		 * Lista que contiene los lotes que el vendedor le da a la lonja para
+		 * que esta los venda
 		 */
 		private LinkedList<Lot> lotesAVender;
 
 		/**
-		 * @param a      Agente vendedor
-		 * @param period Frecuencia con la que sera ejecutado este comportamiento
-		 *               continuamente
+		 * @param a
+		 *            Agente vendedor
+		 * @param period
+		 *            Frecuencia con la que sera ejecutado este comportamiento
+		 *            continuamente
 		 */
 		public Protocolo_deposito(Agent a, long period) {
 			super(a, period);
@@ -328,8 +335,8 @@ public class SellerAgent extends POAAgent {
 	}
 
 	/**
-	 * Clase que controla el comportamiento del agente vendedor a la hora de cobrar
-	 * por los lotes vendidos en la subasta
+	 * Clase que controla el comportamiento del agente vendedor a la hora de
+	 * cobrar por los lotes vendidos en la subasta
 	 */
 	private class Protocolo_cobro_respuesta extends CyclicBehaviour {
 
@@ -353,8 +360,9 @@ public class SellerAgent extends POAAgent {
 		private ACLMessage msg;
 
 		/**
-		 * @param mt Plantilla que sera usada para formar el mensaje que posteriormente
-		 *           se envia
+		 * @param mt
+		 *            Plantilla que sera usada para formar el mensaje que
+		 *            posteriormente se envia
 		 */
 		public Protocolo_cobro_respuesta(MessageTemplate mt) {
 			super();
@@ -397,9 +405,9 @@ public class SellerAgent extends POAAgent {
 	}
 
 	/**
-	 * Clase que controla el comportamiento del agente vendedor a la hora de cobrar
-	 * por los lotes vendidos en la subasta. En este caso es el vendedor el que
-	 * inicia la conversacion en el momento que quiere cobrar
+	 * Clase que controla el comportamiento del agente vendedor a la hora de
+	 * cobrar por los lotes vendidos en la subasta. En este caso es el vendedor
+	 * el que inicia la conversacion en el momento que quiere cobrar
 	 */
 	private class Protocolo_cobro_propio extends TickerBehaviour {
 
@@ -418,9 +426,11 @@ public class SellerAgent extends POAAgent {
 		private ACLMessage msg;
 
 		/**
-		 * @param a      Agente vendedor
-		 * @param period Frecuencia con la que sera ejecutado este comportamiento
-		 *               continuamente
+		 * @param a
+		 *            Agente vendedor
+		 * @param period
+		 *            Frecuencia con la que sera ejecutado este comportamiento
+		 *            continuamente
 		 */
 		public Protocolo_cobro_propio(Agent a, long period) {
 			super(a, period);
@@ -465,8 +475,9 @@ public class SellerAgent extends POAAgent {
 		private ACLMessage msg;
 
 		/**
-		 * @param mt Plantilla que sera usada para formar el mensaje que posteriormente
-		 *           se envia
+		 * @param mt
+		 *            Plantilla que sera usada para formar el mensaje que
+		 *            posteriormente se envia
 		 */
 		public Protocolo_subasta_respuesta(MessageTemplate mt) {
 			super();
