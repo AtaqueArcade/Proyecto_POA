@@ -2,8 +2,8 @@
 budget: 1000.0
 objetivos:
  - fish: "sardina"
-   kilos: 10.00
-   precio: 5.0
- - fish: "boqueron"
-   kilos: 6.00
-   precio: 8.0 
+   kilos: 5.00
+   precio: 10.0
+ - fish: "lenguado"
+   kilos: 7.00
+   precio: 20.0

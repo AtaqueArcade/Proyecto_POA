@@ -72,7 +72,7 @@ public class FishMarketAgent extends POAAgent {
 				this.precioInicial = config.getPrecioInicial();
 				this.decaidaDePrecio = config.getDecaidaDePrecio();
 				this.ratioDecaida = config.getRatioDecaida();
-				this.comisionLonja = config.getComisionLonja(); //Establecido al 10%
+				this.comisionLonja = config.getComisionLonja(); // Establecido al 10%
 				this.beneficioLonja = 0.0;
 				DFAgentDescription dfd = new DFAgentDescription();
 				dfd.setName(getAID());
@@ -226,12 +226,14 @@ public class FishMarketAgent extends POAAgent {
 		public void onTick() {
 			msg = new ACLMessage(ACLMessage.INFORM);
 			for (AID seller : sellers) {
-				if ((ingresosSeller.get(seller) != null) && (ingresosSeller.get(seller) > 0)
-						&& !sellers_to_avoid.contains(seller)) {
-					msg = new ACLMessage(ACLMessage.INFORM);
-					msg.addReceiver(seller);
-					msg.setConversationId(Tokens.INGRESO);
-					myAgent.send(msg);
+				synchronized (ingresosSeller) {
+					if ((ingresosSeller.get(seller) != null) && (ingresosSeller.get(seller) > 0)
+							&& !sellers_to_avoid.contains(seller)) {
+						msg = new ACLMessage(ACLMessage.INFORM);
+						msg.addReceiver(seller);
+						msg.setConversationId(Tokens.INGRESO);
+						myAgent.send(msg);
+					}
 				}
 			}
 			// Dos formas de procesar el pago: que confirme la transacción en el
@@ -405,13 +407,22 @@ public class FishMarketAgent extends POAAgent {
 							// compra
 							if (precioActual >= precioMinimo + decaidaDePrecio) {
 								compradorMercancia = request.getSender();
+								synchronized (creditoBuyer) {
+									creditoBuyer.put(compradorMercancia,
+											creditoBuyer.get(compradorMercancia) - precioActual);
+								}
 								synchronized (ingresosSeller) {
-									ingresosSeller.put(vendedorMercancia, precioActual*(1-comisionLonja));
-									beneficioLonja += (precioActual*comisionLonja);
+									if (ingresosSeller.get(vendedorMercancia) != null) {
+										ingresosSeller.put(vendedorMercancia, ingresosSeller.get(vendedorMercancia)
+												+ (precioActual * (1 - comisionLonja)));
+									} else
+										ingresosSeller.put(vendedorMercancia, (precioActual * (1 - comisionLonja)));
+									beneficioLonja += (precioActual * comisionLonja);
 									getLogger().info("Protocolo_subasta",
 											"Lote " + mercanciaSubastada.toString() + " comprado por "
 													+ request.getSender().getName().toString() + " a " + precioActual
-													+ "€!\n" + "La lonja lleva un beneficio acumulado de " + beneficioLonja + "€");
+													+ "€!\n" + "La lonja lleva un beneficio acumulado de "
+													+ beneficioLonja + "€");
 									synchronized (lotesComprados) {
 										if (lotesComprados.get(compradorMercancia) == null)
 											lotesComprados.put(compradorMercancia, new LinkedList<Lot>());

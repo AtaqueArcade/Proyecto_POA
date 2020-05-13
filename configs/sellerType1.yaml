@@ -1,10 +1,12 @@
 !!es.um.poa.agents.seller.SellerAgentConfig
 lots:
-  - kg: 10.0
+  - kg: 5.0
     type: "sardina"
-  - kg: 6.0
-    type: "boqueron"
-decision: false
+  - kg: 3.0
+    type: "pulpo"
+  - kg: 7.0
+    type: "lenguado"
+decision: true
 controlReabastecer: 1
 contadorReabastecer: 0
 frecuenciaDeposito: 6000
