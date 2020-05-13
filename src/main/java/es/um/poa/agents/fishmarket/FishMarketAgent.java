@@ -45,6 +45,7 @@ public class FishMarketAgent extends POAAgent {
 	private Map<AID, List<Lot>> lotes;
 	private Map<AID, List<Lot>> lotesComprados;
 	private Map<AID, Double> ingresosSeller;
+	private Map<AID, Boolean> notificacionesSeller;
 	private Map<AID, Double> creditoBuyer;
 	private double decaidaDePrecio;
 	private int ratioDecaida;
@@ -66,13 +67,14 @@ public class FishMarketAgent extends POAAgent {
 				this.lotes = new HashMap<AID, List<Lot>>();
 				this.lotesComprados = new HashMap<AID, List<Lot>>();
 				this.ingresosSeller = new HashMap<AID, Double>();
+				this.notificacionesSeller = new HashMap<AID, Boolean>();
 				this.creditoBuyer = new HashMap<AID, Double>();
-				// TODO Poner en base al lote? Declarar dentro como parámetro?
 				this.precioMinimo = config.getPrecioMinimo();
 				this.precioInicial = config.getPrecioInicial();
 				this.decaidaDePrecio = config.getDecaidaDePrecio();
 				this.ratioDecaida = config.getRatioDecaida();
-				this.comisionLonja = config.getComisionLonja(); // Establecido al 10%
+				this.comisionLonja = config.getComisionLonja(); // Establecido
+																// al 10%
 				this.beneficioLonja = 0.0;
 				DFAgentDescription dfd = new DFAgentDescription();
 				dfd.setName(getAID());
@@ -228,11 +230,13 @@ public class FishMarketAgent extends POAAgent {
 			for (AID seller : sellers) {
 				synchronized (ingresosSeller) {
 					if ((ingresosSeller.get(seller) != null) && (ingresosSeller.get(seller) > 0)
-							&& !sellers_to_avoid.contains(seller)) {
+							&& !sellers_to_avoid.contains(seller) && ((notificacionesSeller.get(seller) == null))
+							|| !notificacionesSeller.get(seller)) {
 						msg = new ACLMessage(ACLMessage.INFORM);
 						msg.addReceiver(seller);
 						msg.setConversationId(Tokens.INGRESO);
 						myAgent.send(msg);
+						notificacionesSeller.put(seller, true);
 					}
 				}
 			}
@@ -262,6 +266,7 @@ public class FishMarketAgent extends POAAgent {
 						myAgent.send(payment);
 						synchronized (ingresosSeller) {
 							ingresosSeller.put(request.getSender(), 0.0);
+							notificacionesSeller.put(request.getSender(), true);
 						}
 					} else {
 						ACLMessage wrongPayment = new ACLMessage(ACLMessage.FAILURE);
