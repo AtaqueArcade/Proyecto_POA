@@ -229,9 +229,13 @@ public class FishMarketAgent extends POAAgent {
 			msg = new ACLMessage(ACLMessage.INFORM);
 			for (AID seller : sellers) {
 				synchronized (ingresosSeller) {
+					boolean notificado = true;
+					if (notificacionesSeller.get(seller) == null)
+						notificado = false;
+					else if (!notificacionesSeller.get(seller))
+						notificado = false;
 					if ((ingresosSeller.get(seller) != null) && (ingresosSeller.get(seller) > 0)
-							&& !sellers_to_avoid.contains(seller) && ((notificacionesSeller.get(seller) == null))
-							|| !notificacionesSeller.get(seller)) {
+							&& !sellers_to_avoid.contains(seller) && !notificado) {
 						msg = new ACLMessage(ACLMessage.INFORM);
 						msg.addReceiver(seller);
 						msg.setConversationId(Tokens.INGRESO);

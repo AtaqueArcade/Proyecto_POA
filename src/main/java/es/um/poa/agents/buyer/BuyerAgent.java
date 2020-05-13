@@ -28,14 +28,48 @@ import jade.lang.acl.MessageTemplate;
 import jade.lang.acl.UnreadableException;
 import jade.proto.AchieveREInitiator;
 
+/**
+ * Clase que representa un agente Comprador
+ * 
+ * @author Daniel Ibañez Molero y Juan Jose Lopez Martinez
+ */
 public class BuyerAgent extends POAAgent {
 
-	private AID lonjaAgent = new AID("Lonja", AID.ISLOCALNAME);
-	private static final long serialVersionUID = 1L;
-	private double credito;
-	private List<Lot> compras;
-	private Map<String, Entry<Float, Double>> objetivos; //Pescao, peso, precio
+	// -------------
+	// Atributos
+	// -------------
 
+	/**
+	 * AID de la Lonja, lo usaremos como receptor de muchos de los mensajes que se
+	 * envían
+	 */
+	private AID lonjaAgent = new AID("Lonja", AID.ISLOCALNAME);
+
+	/**
+	 * La clase es serializable, por tanto debe tener un serialVersionUID
+	 */
+	private static final long serialVersionUID = 1L;
+
+	/**
+	 * Cantidad de dinero de la que dispone el comprador
+	 */
+	private double credito;
+
+	/**
+	 * Compras representa una lista con los lotes que el comprador ha obtenido en la
+	 * subasta
+	 */
+	private List<Lot> compras;
+
+	/**
+	 * Objetivos es el mapa que tiene cada comprador para representar las distintas
+	 * mercancias por las que van a pujar en caso de que salgan a subasta
+	 */
+	private Map<String, Entry<Float, Double>> objetivos; // Pescao, peso, precio
+
+	/**
+	 * En esta funcion se inicializa el agente y se añaden todos sus comportamientos
+	 */
 	public void setup() {
 		super.setup();
 		Object[] args = getArguments();
@@ -44,7 +78,7 @@ public class BuyerAgent extends POAAgent {
 			BuyerAgentConfig config = initAgentFromConfigFile(configFile);
 			objetivos = new HashMap<String, Entry<Float, Double>>();
 			if (config != null) {
-				
+
 				for (Target t : config.getObjetivos()) {
 					objetivos.put(t.getFish(), new SimpleEntry<Float, Double>((float) t.getKilos(), t.getPrecio()));
 				}
@@ -83,6 +117,10 @@ public class BuyerAgent extends POAAgent {
 		}
 	}
 
+	/**
+	 * @param fileName Archivo que contiene la configuración del agente
+	 * @return Configuracion tras ser parseada
+	 */
 	private BuyerAgentConfig initAgentFromConfigFile(String fileName) {
 		BuyerAgentConfig config = null;
 		try {
@@ -97,9 +135,25 @@ public class BuyerAgent extends POAAgent {
 		return config;
 	}
 
+	/**
+	 * Clase que controla el comportamiento del agente comprador a la hora de
+	 * registrarse en la lonja
+	 */
 	private class Protocolo_registro_comprador extends AchieveREInitiator {
+
+		// -------------
+		// Atributos
+		// -------------
+
+		/**
+		 * La clase es serializable, por tanto debe tener un serialVersionUID
+		 */
 		private static final long serialVersionUID = 1L;
 
+		/**
+		 * @param a   Agente que manda el mensaje
+		 * @param msg Mensaje de registro mandado por el agente
+		 */
 		public Protocolo_registro_comprador(Agent a, ACLMessage msg) {
 			super(a, msg);
 		}
@@ -132,11 +186,29 @@ public class BuyerAgent extends POAAgent {
 		}
 	}
 
+	/**
+	 * Clase que controla el comportamiento del agente comprador a la hora de abrir
+	 * una linea de credito en la lonja
+	 */
 	private class Protocolo_apertura_credito extends OneShotBehaviour {
+		// -------------
+		// Atributos
+		// -------------
 
+		/**
+		 * La clase es serializable, por tanto debe tener un serialVersionUID
+		 */
 		private static final long serialVersionUID = 1L;
+
+		/**
+		 * Mensaje que sera enviado
+		 */
 		private ACLMessage request;
 
+		/**
+		 * @param request Mensaje que contiene la informacion necesaria para enviar la
+		 *                cantidad de credito que tiene el agente comprador
+		 */
 		public Protocolo_apertura_credito(ACLMessage request) {
 			super();
 			this.request = request;
@@ -157,11 +229,33 @@ public class BuyerAgent extends POAAgent {
 		}
 	}
 
+	/**
+	 * Clase que controla el comportamiento del agente comprador a la hora de querer
+	 * retirar las compras obtenidas tras una subasta
+	 */
 	private class Protocolo_retirada_compras extends TickerBehaviour {
 
+		// -------------
+		// Atributos
+		// -------------
+
+		/**
+		 * La clase es serializable, por tanto debe tener un serialVersionUID
+		 */
 		private static final long serialVersionUID = 1L;
+
+		/**
+		 * Mensaje que sera enviado
+		 */
 		private ACLMessage request;
 
+		/**
+		 * @param a       Agente comprador
+		 * @param period  Frecuencia con la que sera ejecutado este comportamiento
+		 *                continuamente
+		 * @param request Mensaje que contiene la informacion necesaria para procesar la
+		 *                retirada de las compras que ha obtenido el agente comprador
+		 */
 		public Protocolo_retirada_compras(Agent a, long period, ACLMessage request) {
 			super(a, period);
 			this.request = request;
@@ -192,10 +286,29 @@ public class BuyerAgent extends POAAgent {
 		}
 	}
 
+	/**
+	 * Clase que controla el comportamiento del agente comprador a la hora de querer
+	 * pujar por un lote
+	 */
 	private class Protocolo_subasta_respuesta extends CyclicBehaviour {
+		
+		// -------------
+		// Atributos
+		// -------------
 
+		/**
+		 * La clase es serializable, por tanto debe tener un serialVersionUID
+		 */
 		private static final long serialVersionUID = 1L;
+		
+		/**
+		 * Plantilla que formara el mensaje a enviar
+		 */
 		private MessageTemplate mt;
+		
+		/**
+		 * Mensaje a enviar
+		 */
 		private ACLMessage msg;
 
 		public Protocolo_subasta_respuesta(MessageTemplate mt) {
